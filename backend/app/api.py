@@ -223,7 +223,9 @@ def public_asset(token: uuid.UUID, db: Session = Depends(get_db)):
     row = db.execute(_asset_query(db, AssetQrCode.qr_token == token)).first()
     if not row:
         raise HTTPException(status_code=404, detail="Không tìm thấy tài sản")
-    return _serialize(*row)
+    result = _serialize(*row)
+    result.pop("sourceData", None)
+    return result
 
 
 @router.post("/assets", status_code=201)
@@ -369,7 +371,7 @@ def delete_catalog(kind: str, payload: CatalogDeletePayload, _admin: str = Depen
     if not row:
         raise HTTPException(status_code=404, detail="Không tìm thấy danh mục")
     column = {Department: Asset.department_id, Location: Asset.location_id, AssetCategory: Asset.category_id}[model]
-    if db.scalar(select(Asset.id).where(column == row.id, Asset.deleted_at.is_(None)).limit(1)):
+    if db.scalar(select(Asset.id).where(column == row.id).limit(1)):
         raise HTTPException(status_code=409, detail="Không thể xóa danh mục đang được tài sản sử dụng")
     db.delete(row)
     db.commit()
