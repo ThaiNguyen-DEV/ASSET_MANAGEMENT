@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Edit2, Plus, Trash2 } from 'lucide-react';
 import type { Asset } from './types';
 import type { CatalogKind } from './service';
+import { categoryColorClass } from './categoryColor';
 
 type Props = {
   title: string;
@@ -52,7 +53,7 @@ export default function Manage({ title, items, assets, kind, add, rename, remove
           <button type="button" className="outline" onClick={() => setEditing('')}>Hủy</button>
         </form> : <>
           <button className="catalog-toggle" aria-expanded={expanded === item} onClick={() => setExpanded(expanded === item ? '' : item)}>
-            <span><b>{item}</b><small>{assets.filter(asset => asset[field] === item).length} tài sản</small></span>
+            <span><b className={kind === 'categories' ? `category-chip ${categoryColorClass(item)}` : undefined}>{item}</b><small>{assets.filter(asset => asset[field] === item).length} tài sản</small></span>
             <span aria-hidden="true">{expanded === item ? '−' : '+'}</span>
           </button>
           <div className="manage-actions">

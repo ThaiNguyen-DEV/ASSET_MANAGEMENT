@@ -459,6 +459,29 @@ td {
     font-weight: 600
 }
 
+.category-chip {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: normal
+}
+
+.category-sage { background: #edf5f0; color: #28664e; border-color: #d8e9df }
+.category-blue { background: #edf3fa; color: #365f91; border-color: #d8e4f3 }
+.category-amber { background: #fbf3e4; color: #8a6425; border-color: #f1e3c6 }
+.category-violet { background: #f3eff9; color: #6d568e; border-color: #e4dcf0 }
+.category-teal { background: #eaf5f4; color: #286b68; border-color: #d5e9e7 }
+.category-rose { background: #f9eff0; color: #925965; border-color: #efdde0 }
+.category-slate { background: #eff2f4; color: #53616e; border-color: #dfe5e9 }
+.category-orange { background: #fbf0e9; color: #98613b; border-color: #f0dfd2 }
+
 .plain {
     border: 0;
     background: none;
