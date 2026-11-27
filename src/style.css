@@ -808,6 +808,43 @@ td {
     outline-color: #579077
 }
 
+.date-field {
+    display: flex;
+    position: relative;
+    gap: 6px
+}
+
+.date-field > input[type="text"] {
+    flex: 1;
+    min-width: 0
+}
+
+.date-picker-button {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    flex: 0 0 38px;
+    border: 1px solid #e0e6e1;
+    border-radius: 6px;
+    color: #49665a;
+    background: #fff
+}
+
+.date-picker-button:hover {
+    background: #f1f6f3
+}
+
+.date-picker-native {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    opacity: 0;
+    pointer-events: none
+}
+
 .role-switch {
     display: flex;
     align-items: center;
