@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -48,11 +48,31 @@ def _asset_code(payload: AssetPayload, asset_id: uuid.UUID) -> str | None:
     supplied = _clean(payload.assetCode) or _clean(payload.labelCode)
     if supplied:
         return supplied
-    department = unicodedata.normalize("NFD", payload.department or "")
-    department = "".join(char for char in department if unicodedata.category(char) != "Mn")
-    department = department.replace("đ", "d").replace("Đ", "D")
-    department = re.sub(r"[^A-Z0-9]+", "-", department.upper()).strip("-")
-    return f"MRN-{department}-{asset_id}".upper() if department else None
+    return None
+
+
+def _code_segment(value: str | None) -> str:
+    text = unicodedata.normalize("NFD", value or "")
+    text = "".join(char for char in text if unicodedata.category(char) != "Mn")
+    text = text.replace("đ", "d").replace("Đ", "D")
+    return re.sub(r"[^A-Z0-9]+", "-", text.upper()).strip("-")
+
+
+def _generated_asset_code(db: Session, department: Department | None, category: AssetCategory | None, asset_id: uuid.UUID) -> str | None:
+    if not department or not category:
+        return None
+    department_key = _code_segment(department.code or department.name)
+    category_key = _code_segment(category.code or category.name)
+    if not department_key or not category_key:
+        return None
+    existing_count = db.scalar(select(func.count(Asset.id)).where(Asset.category_id == category.id)) or 0
+    next_number = db.scalar(
+        update(AssetCategory)
+        .where(AssetCategory.id == category.id)
+        .values(next_asset_number=func.greatest(AssetCategory.next_asset_number, existing_count) + 1)
+        .returning(AssetCategory.next_asset_number)
+    )
+    return f"MRN-{department_key}-{category_key}-{next_number:03d}-{asset_id}".upper()
 
 
 def _get_or_create_name(db: Session, model, name: str | None):
@@ -87,6 +107,8 @@ def _apply_payload(db: Session, payload: AssetPayload, row: Asset | None = None)
     category = _get_or_create_name(db, AssetCategory, payload.category)
 
     incoming_code = _asset_code(payload, row.id)
+    if not incoming_code and not row.asset_code:
+        incoming_code = _generated_asset_code(db, department, category, row.id)
     # Asset identifiers are immutable after they are first assigned.
     if row.asset_code and incoming_code and incoming_code != row.asset_code:
         incoming_code = row.asset_code

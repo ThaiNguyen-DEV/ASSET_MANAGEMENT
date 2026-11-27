@@ -156,7 +156,8 @@ a {
 
 .main {
     margin-left: 248px;
-    min-height: 100vh
+    min-height: 100vh;
+    min-width: 0
 }
 
 header {
@@ -390,6 +391,21 @@ td {
     white-space: nowrap
 }
 
+.asset-table {
+    table-layout: fixed;
+    min-width: 1400px
+}
+
+.asset-table th:nth-child(1), .asset-table td:nth-child(1) { width: 54px }
+.asset-table th:nth-child(2), .asset-table td:nth-child(2) { width: 270px }
+.asset-table th:nth-child(3), .asset-table td:nth-child(3) { width: 120px }
+.asset-table th:nth-child(4), .asset-table td:nth-child(4) { width: 170px }
+.asset-table th:nth-child(5), .asset-table td:nth-child(5) { width: 285px; overflow: hidden; text-overflow: ellipsis }
+.asset-table th:nth-child(6), .asset-table td:nth-child(6) { width: 200px; overflow: hidden; text-overflow: ellipsis }
+.asset-table th:nth-child(7), .asset-table td:nth-child(7) { width: 80px }
+.asset-table th:nth-child(8), .asset-table td:nth-child(8) { width: 150px }
+.asset-table th:nth-child(9), .asset-table td:nth-child(9) { width: 110px }
+
 .asset-name {
     display: flex;
     align-items: center;
@@ -410,7 +426,16 @@ td {
     display: block
 }
 
+.asset-name > span {
+    min-width: 0;
+    overflow: hidden
+}
+
 .asset-name b {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 12px
 }
 
@@ -975,19 +1000,36 @@ td {
 .role-switch {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin: 0 16px 0 auto;
     color: #78877e;
-    font-size: 11px
+    font-size: 12px;
+    white-space: nowrap
 }
 
-.role-switch select {
+.role-value {
+    padding: 6px 10px;
     border: 1px solid #dce4df;
-    background: #fff;
-    color: #34483e;
-    border-radius: 6px;
+    border-radius: 999px;
+    background: #f4f7f5;
+    color: #245d4d;
+    font-size: 12px;
+    font-weight: 600
+}
+
+.session-logout {
     padding: 6px 9px;
-    font-size: 11px
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #64756c;
+    font: inherit;
+    cursor: pointer
+}
+
+.session-logout:hover {
+    background: #f1f5f2;
+    color: #173f33
 }
 
 .manage-entry {
@@ -1105,7 +1147,7 @@ td {
         margin-right: 8px
     }
 
-    .role-switch label {
+    .role-switch .role-label {
         display: none
     }
 }
@@ -1159,6 +1201,18 @@ footer {
 
     .content {
         padding: 27px 22px
+    }
+
+    .filters {
+        flex-wrap: wrap
+    }
+
+    .filters input {
+        flex: 1 1 200px
+    }
+
+    .filters select {
+        flex: 1 1 140px
     }
 
     .stats {

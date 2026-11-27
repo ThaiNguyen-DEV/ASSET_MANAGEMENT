@@ -44,6 +44,7 @@ class AssetCategory(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     code: Mapped[str | None] = mapped_column(String(30))
     name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    next_asset_number: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 
