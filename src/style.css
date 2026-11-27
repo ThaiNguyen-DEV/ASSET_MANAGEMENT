@@ -808,6 +808,17 @@ td {
     outline-color: #579077
 }
 
+.formgrid input[readonly] {
+    background: #f3f6f4;
+    color: #607168;
+    cursor: not-allowed
+}
+
+.formgrid label > small {
+    color: #849189;
+    font-size: 10px
+}
+
 .date-field {
     display: flex;
     position: relative;
