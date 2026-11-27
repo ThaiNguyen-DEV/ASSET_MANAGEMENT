@@ -445,6 +445,20 @@ td {
     color: #77817b
 }
 
+.warranty-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    white-space: nowrap
+}
+
+.warranty-cell > b {
+    color: #33413a;
+    font-size: 11px;
+    font-weight: 600
+}
+
 .plain {
     border: 0;
     background: none;
