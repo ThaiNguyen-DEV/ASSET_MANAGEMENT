@@ -398,6 +398,7 @@ td {
 
 .asset-table th:nth-child(1), .asset-table td:nth-child(1) { width: 54px }
 .asset-table th:nth-child(2), .asset-table td:nth-child(2) { width: 270px }
+.asset-table td:nth-child(2) { overflow: hidden }
 .asset-table th:nth-child(3), .asset-table td:nth-child(3) { width: 120px }
 .asset-table th:nth-child(4), .asset-table td:nth-child(4) { width: 170px }
 .asset-table th:nth-child(5), .asset-table td:nth-child(5) { width: 285px; overflow: hidden; text-overflow: ellipsis }
@@ -410,6 +411,10 @@ td {
     display: flex;
     align-items: center;
     gap: 9px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     border: 0;
     background: none;
     text-align: left;
@@ -427,11 +432,15 @@ td {
 }
 
 .asset-name > span {
+    flex: 1 1 0;
+    width: 0;
     min-width: 0;
     overflow: hidden
 }
 
 .asset-name b {
+    display: block;
+    width: 100%;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
