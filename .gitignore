@@ -15,3 +15,8 @@ dist/
 coverage/
 .DS_Store
 Thumbs.db
+
+# Internal planning and database notes may contain private network details.
+PROJECT_SPEC.md
+DEVELOPMENT_PLAN.md
+DATABASE_DESIGN.md
