@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
+    font-size: 14px;
     font-family: 'DM Sans', Arial, sans-serif;
     color: #24332d;
     background: #f6f8f6;
@@ -166,7 +167,7 @@ header {
     align-items: center;
     justify-content: space-between;
     padding: 0 34px;
-    font-size: 12px;
+    font-size: 13px;
     color: #83918a
 }
 
@@ -205,7 +206,7 @@ header>div {
 
 .welcome>div>small,
 .eyebrow {
-    font-size: 9px;
+    font-size: 10px;
     color: #8a9991;
     letter-spacing: 1.6px
 }
@@ -218,7 +219,7 @@ header>div {
 
 .welcome p,
 .card p {
-    font-size: 12px;
+    font-size: 13px;
     color: #8a9690;
     margin: 0
 }
@@ -233,7 +234,7 @@ header>div {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600
 }
 
@@ -373,7 +374,7 @@ table {
 th {
     text-align: left;
     background: #fafbfa;
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: .7px;
     color: #88958e;
     padding: 12px 13px;
@@ -385,7 +386,7 @@ td {
     padding: 12px 13px;
     border-bottom: 1px solid #eff2ef;
     color: #5c6b62;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap
 }
 
@@ -410,11 +411,11 @@ td {
 }
 
 .asset-name b {
-    font-size: 11px
+    font-size: 12px
 }
 
 .asset-name small {
-    font-size: 9px;
+    font-size: 10px;
     color: #99a49e;
     margin-top: 4px
 }
@@ -422,7 +423,7 @@ td {
 .badge {
     border-radius: 20px;
     padding: 5px 8px;
-    font-size: 9px
+    font-size: 10px
 }
 
 .badge.ok {
