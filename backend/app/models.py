@@ -75,7 +75,7 @@ class Asset(TimestampMixin, Base):
     asset_id: Mapped[str] = mapped_column(String(20), nullable=False, unique=True, server_default=text("'AST-' || lpad(nextval('asset.asset_id_seq')::text, 6, '0')"))
     source_stt: Mapped[str | None] = mapped_column(String(80))
     asset_name: Mapped[str] = mapped_column(String(300), nullable=False)
-    asset_code: Mapped[str | None] = mapped_column(String(100), unique=True)
+    asset_code: Mapped[str | None] = mapped_column(String(250), unique=True)
     department_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.departments.id", ondelete="RESTRICT"))
     location_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.locations.id", ondelete="RESTRICT"))
     category_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.asset_categories.id", ondelete="RESTRICT"))

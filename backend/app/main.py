@@ -2,9 +2,11 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api import router
 from app.db import engine
 
 app = FastAPI(title="CARO Asset API", version="0.1.0")
+app.include_router(router)
 
 
 @app.get("/health")

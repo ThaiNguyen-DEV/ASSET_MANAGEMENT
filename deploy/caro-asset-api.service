@@ -1,0 +1,21 @@
+[Unit]
+Description=CARO Asset Management API
+After=network.target postgresql@14-main.service
+Wants=postgresql@14-main.service
+
+[Service]
+Type=simple
+User=duythai
+Group=www-data
+WorkingDirectory=/opt/caro-asset-deploy/backend
+EnvironmentFile=/opt/caro-asset-deploy/backend/.env
+ExecStart=/opt/caro-asset-deploy/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

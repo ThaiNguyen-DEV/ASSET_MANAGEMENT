@@ -812,6 +812,74 @@ td {
     text-align: center
 }
 
+.access-card {
+    width: min(520px, 100%);
+    margin: 8vh auto 0;
+    padding: 36px;
+    text-align: center
+}
+
+.access-card .staticon {
+    margin: 0 auto 14px
+}
+
+.access-card h1 {
+    margin: 0 0 10px;
+    font: 700 22px Manrope
+}
+
+.access-card p {
+    line-height: 1.7;
+    margin-bottom: 20px
+}
+
+.login-dialog {
+    position: relative;
+    text-align: left;
+    padding: 28px
+}
+
+.login-dialog h2 {
+    margin: 0 36px 6px 0;
+    font: 700 19px Manrope
+}
+
+.login-dialog > p {
+    margin: 0 0 20px;
+    color: #819087;
+    font-size: 12px
+}
+
+.login-dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0;
+    color: #68766e;
+    font-size: 12px
+}
+
+.login-dialog input {
+    width: 100%;
+    border: 1px solid #dfe6e1;
+    border-radius: 6px;
+    padding: 10px;
+    outline-color: #579077
+}
+
+.login-dialog > div:last-child {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px
+}
+
+.login-close {
+    position: absolute;
+    top: 18px;
+    right: 18px
+}
+
 .dialog>svg {
     color: #b9873f
 }
