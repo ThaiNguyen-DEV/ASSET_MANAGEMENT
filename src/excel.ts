@@ -68,6 +68,7 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
     };
     const stringValue = (...aliases: string[]) => String(find(...aliases) ?? '').trim();
     const quantityValue = find('so luong', 'so hieu', 'serial');
+    const unifiedCode = stringValue('ma tai san') || stringValue('dan nhan', 'ma nhan');
     const asset: Asset = {
       id: crypto.randomUUID(),
       token: crypto.randomUUID(),
@@ -76,14 +77,14 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
       department: stringValue('bo phan'),
       location: stringValue('vi tri'),
       userTitle: stringValue('chuc danh'),
-      assetCode: stringValue('ma tai san'),
+      assetCode: unifiedCode,
       model: stringValue('model'),
       quantity: typeof quantityValue === 'number' ? quantityValue : String(quantityValue ?? '').trim(),
       inUseDate: excelDateToIso(findDate('ngay dua', 'su dung')),
       invoiceDate: excelDateToIso(findDate('ngay xuat hoa don', 'ngay hoa don')),
       value: find('gia tri') as number | string,
       warranty: stringValue('thoi gian bao hanh', 'bao hanh'),
-      labelCode: stringValue('dan nhan', 'ma nhan'),
+      labelCode: unifiedCode,
       category: stringValue('category', 'loai'),
       sourceData,
     };

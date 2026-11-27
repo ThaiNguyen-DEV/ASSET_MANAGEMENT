@@ -94,7 +94,6 @@ class Asset(TimestampMixin, Base):
     warranty_limit_value: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
     warranty_limit_unit: Mapped[str | None] = mapped_column(String(50))
     warranty_term_raw: Mapped[str | None] = mapped_column(Text)
-    label_code: Mapped[str | None] = mapped_column(String(250), unique=True)
     source_data: Mapped[dict | None] = mapped_column(JSONB)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
