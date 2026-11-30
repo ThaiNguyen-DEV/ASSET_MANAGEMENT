@@ -207,7 +207,7 @@ def _ensure_qr(db: Session, row: Asset, requested_token: uuid.UUID | None = None
     return token
 
 
-def _serialize(row: Asset, department: str | None, location: str | None, category: str | None, token: uuid.UUID | None) -> dict:
+def _serialize(row: Asset, department: str | None, location: str | None, category: str | None, category_group: str | None, token: uuid.UUID | None) -> dict:
     return {
         "id": str(row.id), "token": str(token or ""), "stt": row.source_stt or "",
         "createdAt": row.created_at.isoformat() if row.created_at else "",
@@ -218,12 +218,12 @@ def _serialize(row: Asset, department: str | None, location: str | None, categor
         "invoiceDate": row.invoice_date.isoformat() if row.invoice_date else "",
         "value": str(row.purchase_price) if row.purchase_price is not None else "", "supplier": row.supplier or "",
         "warranty": row.warranty_term_raw or "", "category": category or "",
-        "categoryGroup": (row.source_data or {}).get("categoryGroup", ""), "sourceData": row.source_data,
+        "categoryGroup": category_group or (row.source_data or {}).get("categoryGroup", ""), "sourceData": row.source_data,
     }
 
 
 def _asset_query(db: Session, where=None):
-    stmt = select(Asset, Department.name, Location.name, AssetCategory.name, AssetQrCode.qr_token)
+    stmt = select(Asset, Department.name, Location.name, AssetCategory.name, AssetCategory.category_group, AssetQrCode.qr_token)
     stmt = stmt.outerjoin(Department, Asset.department_id == Department.id)
     stmt = stmt.outerjoin(Location, Asset.location_id == Location.id)
     stmt = stmt.outerjoin(AssetCategory, Asset.category_id == AssetCategory.id)
