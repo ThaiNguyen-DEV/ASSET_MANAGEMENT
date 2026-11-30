@@ -140,6 +140,18 @@ class AssetWarrantyCase(TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text)
 
 
+class AssetQuantityHistory(Base):
+    __tablename__ = "asset_quantity_history"
+    __table_args__ = (Index("ix_asset_quantity_history_asset_changed", "asset_id", "changed_at"), {"schema": "asset"})
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    asset_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.assets.id", ondelete="CASCADE"), nullable=False)
+    quantity_before: Mapped[int | None] = mapped_column(Integer)
+    quantity_after: Mapped[int] = mapped_column(Integer, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 class WarehouseItem(TimestampMixin, Base):
     __tablename__ = "warehouse_items"
     __table_args__ = (

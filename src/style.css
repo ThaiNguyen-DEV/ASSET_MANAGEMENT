@@ -1578,6 +1578,44 @@ footer {
     margin-top: 16px;
 }
 
+.quantity-history {
+    margin-top: 16px;
+}
+
+.quantity-history > .sectionhead {
+    align-items: flex-start;
+}
+
+.quantity-history-list {
+    display: grid;
+}
+
+.quantity-history-event {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 0;
+    border-top: 1px solid #edf1ee;
+    color: #43544b;
+    font-size: 13px;
+}
+
+.quantity-history-event > div {
+    display: grid;
+    gap: 5px;
+}
+
+.quantity-history-event b {
+    color: #263c32;
+}
+
+.quantity-history-event time {
+    flex: 0 0 auto;
+    color: #849189;
+    font-size: 11px;
+}
+
 .warranty-history > .sectionhead {
     align-items: flex-start;
 }

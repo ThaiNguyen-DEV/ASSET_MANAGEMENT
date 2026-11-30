@@ -69,6 +69,9 @@ export const apiService = {
   listWarrantyCases(assetId: string) {
     return request<WarrantyCase[]>(`/assets/${encodeURIComponent(assetId)}/warranty-cases`);
   },
+  listQuantityHistory(assetId: string) {
+    return request<{ id: string; quantityBefore: number | null; quantityAfter: number; eventType: 'initial' | 'baseline' | 'change'; changedAt: string }[]>(`/assets/${encodeURIComponent(assetId)}/quantity-history`);
+  },
   listWarrantyOverview() {
     return request<WarrantyOverviewCase[]>('/warranty-cases');
   },

@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.models import Asset, AssetCategory, AssetCategoryGroup, AssetNumberCounter, AssetQrCode, AssetWarrantyCase, Department, Location, WarehouseIssue, WarehouseItem
+from app.models import Asset, AssetCategory, AssetCategoryGroup, AssetNumberCounter, AssetQrCode, AssetQuantityHistory, AssetWarrantyCase, Department, Location, WarehouseIssue, WarehouseItem
 from app.schemas import AssetBulkCreateRequest, AssetImportRequest, AssetPayload, CatalogDeletePayload, CatalogPayload, CatalogRenamePayload, LoginRequest, LoginResponse, WarrantyCaseCreateRequest, WarrantyCaseReturnRequest, WarehouseImportRequest, WarehouseItemPayload, WarehouseIssueRequest
 from app.security import TOKEN_TTL_SECONDS, authenticate, require_admin
 
@@ -213,6 +213,37 @@ def _revoke_qr(db: Session, row: Asset) -> None:
         code.revoked_at = now
 
 
+def _record_initial_quantity(db: Session, row: Asset, event_type: str = "initial", quantity: int | None = None) -> None:
+    recorded_quantity = row.quantity if quantity is None else quantity
+    if recorded_quantity is None:
+        return
+    db.add(AssetQuantityHistory(
+        asset_id=row.id,
+        quantity_before=None,
+        quantity_after=recorded_quantity,
+        event_type=event_type,
+    ))
+
+
+def _record_quantity_update(db: Session, row: Asset, previous_quantity: int | None, was_unlabeled: bool) -> None:
+    is_unlabeled = (row.source_data or {}).get("labelRequired", True) is False
+    if not is_unlabeled:
+        return
+    has_history = db.scalar(select(AssetQuantityHistory.id).where(AssetQuantityHistory.asset_id == row.id).limit(1))
+    if not has_history:
+        if was_unlabeled:
+            _record_initial_quantity(db, row, "baseline", previous_quantity)
+        else:
+            _record_initial_quantity(db, row, "initial")
+    if was_unlabeled and previous_quantity is not None and row.quantity is not None and previous_quantity != row.quantity:
+        db.add(AssetQuantityHistory(
+            asset_id=row.id,
+            quantity_before=previous_quantity,
+            quantity_after=row.quantity,
+            event_type="change",
+        ))
+
+
 def _serialize(row: Asset, department: str | None, location: str | None, category: str | None, category_group: str | None, token: uuid.UUID | None) -> dict:
     return {
         "id": str(row.id), "token": str(token or ""), "stt": row.source_stt or "",
@@ -258,6 +289,8 @@ def _save(db: Session, payload: AssetPayload, row: Asset | None = None) -> Asset
     db.flush()
     if payload.labelRequired:
         _ensure_qr(db, row, payload.token if is_new else None)
+    elif is_new:
+        _record_initial_quantity(db, row)
     return row
 
 
@@ -301,12 +334,15 @@ def update_asset(asset_id: uuid.UUID, payload: AssetPayload, _admin: str = Depen
     if not row:
         raise HTTPException(status_code=404, detail="Không tìm thấy thiết bị")
     try:
+        previous_quantity = row.quantity
+        was_unlabeled = (row.source_data or {}).get("labelRequired", True) is False
         _apply_payload(db, payload, row)
         db.flush()
         if payload.labelRequired:
             _ensure_qr(db, row)
         else:
             _revoke_qr(db, row)
+            _record_quantity_update(db, row, previous_quantity, was_unlabeled)
         db.commit()
         return _serialize(*db.execute(_asset_query(db, Asset.id == row.id)).one())
     except IntegrityError as exc:
@@ -352,12 +388,15 @@ def import_assets(payload: AssetImportRequest, _admin: str = Depends(require_adm
                 skipped += 1
                 continue
             if row and payload.mode in ("update", "replace"):
+                previous_quantity = row.quantity
+                was_unlabeled = (row.source_data or {}).get("labelRequired", True) is False
                 _apply_payload(db, item, row)
                 row.deleted_at = None
                 if item.labelRequired:
                     _ensure_qr(db, row)
                 else:
                     _revoke_qr(db, row)
+                    _record_quantity_update(db, row, previous_quantity, was_unlabeled)
                 updated += 1
                 imported_ids.add(row.id)
             else:
@@ -736,6 +775,27 @@ def list_warranty_cases(asset_id: uuid.UUID, _admin: str = Depends(require_admin
         .order_by(AssetWarrantyCase.sent_date.desc(), AssetWarrantyCase.created_at.desc())
     )
     return [_serialize_warranty_case(row) for row in rows]
+
+
+@router.get("/assets/{asset_id}/quantity-history")
+def list_asset_quantity_history(asset_id: uuid.UUID, _admin: str = Depends(require_admin), db: Session = Depends(get_db)):
+    asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.deleted_at.is_(None)))
+    if not asset:
+        raise HTTPException(status_code=404, detail="Không tìm thấy thiết bị")
+    if (asset.source_data or {}).get("labelRequired", True) is not False:
+        raise HTTPException(status_code=409, detail="Lịch sử số lượng chỉ áp dụng cho thiết bị không dán nhãn")
+    rows = db.scalars(
+        select(AssetQuantityHistory)
+        .where(AssetQuantityHistory.asset_id == asset_id)
+        .order_by(AssetQuantityHistory.changed_at.desc(), AssetQuantityHistory.id.desc())
+    )
+    return [{
+        "id": str(row.id),
+        "quantityBefore": row.quantity_before,
+        "quantityAfter": row.quantity_after,
+        "eventType": row.event_type,
+        "changedAt": row.changed_at.isoformat(),
+    } for row in rows]
 
 
 @router.get("/warranty-cases")
