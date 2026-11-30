@@ -6,6 +6,24 @@ const API_ROOT = '/api';
 
 type LoginResult = { access_token: string; token_type: string; expires_in: number };
 
+function describeApiError(detail: unknown): string | undefined {
+  if (typeof detail === 'string') return detail;
+  if (!Array.isArray(detail)) return undefined;
+  const fieldNames: Record<string, string> = {
+    quantity: 'Số lượng', category: 'Phân loại', categoryGroup: 'Danh mục',
+    name: 'Tên thiết bị', department: 'Bộ phận', location: 'Vị trí',
+    value: 'Giá trị thiết bị', inUseDate: 'Ngày đưa vào sử dụng', invoiceDate: 'Ngày xuất hóa đơn',
+  };
+  const messages = detail.map((item: unknown) => {
+    if (!item || typeof item !== 'object') return String(item);
+    const error = item as { loc?: unknown[]; msg?: unknown };
+    const field = error.loc?.filter(part => part !== 'body').at(-1);
+    const label = typeof field === 'string' ? fieldNames[field] || field : '';
+    return [label, typeof error.msg === 'string' ? error.msg : 'Dữ liệu không hợp lệ'].filter(Boolean).join(': ');
+  }).filter(Boolean);
+  return messages.length ? messages.join('; ') : undefined;
+}
+
 async function request<T>(path: string, options: RequestInit = {}, token = getToken()): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -14,8 +32,8 @@ async function request<T>(path: string, options: RequestInit = {}, token = getTo
   if (!response.ok) {
     let detail = `${response.status} ${response.statusText}`;
     try {
-      const body = await response.json() as { detail?: string };
-      if (body.detail) detail = body.detail;
+      const body = await response.json() as { detail?: unknown; message?: unknown };
+      detail = describeApiError(body.detail) || (typeof body.message === 'string' ? body.message : detail);
     } catch { /* Keep HTTP fallback. */ }
     throw new Error(detail);
   }
