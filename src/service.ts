@@ -2,10 +2,10 @@ import type { Asset } from './types';
 
 const KEY = 'caro-assets-v1';
 const CATALOG_KEY = 'caro-catalogs-v1';
-export type CatalogKind = 'departments' | 'locations' | 'categories';
-export type Catalogs = Record<CatalogKind, string[]>;
+export type CatalogKind = 'departments' | 'locations' | 'categories' | 'categoryGroups';
+export type Catalogs = Record<CatalogKind, string[]> & { categoryOptions?: Record<string, string[]> };
 
-const emptyCatalogs: Catalogs = { departments: [], locations: [], categories: [] };
+const emptyCatalogs: Catalogs = { departments: [], locations: [], categories: [], categoryGroups: [], categoryOptions: {} };
 
 function makeAssetCode(asset: Asset): string {
   const department = String(asset.department || '')

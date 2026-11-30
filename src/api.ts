@@ -1,4 +1,4 @@
-import type { Asset } from './types';
+import type { Asset, WarrantyCase, WarrantyOverviewCase, WarehouseIssue, WarehouseItem } from './types';
 import type { CatalogKind, Catalogs } from './service';
 
 const TOKEN_KEY = 'caro-admin-token';
@@ -45,6 +45,21 @@ export const apiService = {
   publicAsset(token: string) {
     return request<Asset>(`/assets/public/${encodeURIComponent(token)}`, {}, '');
   },
+  createAssetCopies(asset: Asset, count: number) {
+    return request<Asset[]>('/assets/bulk', { method: 'POST', body: JSON.stringify({ ...asset, count }) });
+  },
+  listWarrantyCases(assetId: string) {
+    return request<WarrantyCase[]>(`/assets/${encodeURIComponent(assetId)}/warranty-cases`);
+  },
+  listWarrantyOverview() {
+    return request<WarrantyOverviewCase[]>('/warranty-cases');
+  },
+  createWarrantyCase(assetId: string, entry: Pick<WarrantyCase, 'sentDate' | 'provider' | 'issue' | 'notes'>) {
+    return request<WarrantyCase>(`/assets/${encodeURIComponent(assetId)}/warranty-cases`, { method: 'POST', body: JSON.stringify(entry) });
+  },
+  returnWarrantyCase(assetId: string, caseId: string, entry: Pick<WarrantyCase, 'returnedDate' | 'resolution' | 'notes'>) {
+    return request<WarrantyCase>(`/assets/${encodeURIComponent(assetId)}/warranty-cases/${encodeURIComponent(caseId)}`, { method: 'PATCH', body: JSON.stringify(entry) });
+  },
   saveAsset(asset: Asset, create: boolean) {
     const path = create ? '/assets' : `/assets/${encodeURIComponent(asset.id)}`;
     return request<Asset>(path, { method: create ? 'POST' : 'PUT', body: JSON.stringify(asset) });
@@ -60,13 +75,37 @@ export const apiService = {
   listCatalogs() {
     return request<Catalogs>('/catalogs');
   },
-  addCatalog(kind: CatalogKind, name: string) {
-    return request<{ name: string }>(`/catalogs/${kind}`, { method: 'POST', body: JSON.stringify({ name }) });
+  addCatalog(kind: CatalogKind, name: string, categoryGroup?: string) {
+    return request<{ name: string }>(`/catalogs/${kind}`, { method: 'POST', body: JSON.stringify({ name, categoryGroup }) });
   },
   renameCatalog(kind: CatalogKind, oldName: string, newName: string) {
     return request<{ name: string }>(`/catalogs/${kind}`, { method: 'PATCH', body: JSON.stringify({ oldName, newName }) });
   },
   deleteCatalog(kind: CatalogKind, name: string) {
     return request<{ deleted: boolean }>(`/catalogs/${kind}/delete`, { method: 'POST', body: JSON.stringify({ name }) });
+  },
+  listWarehouse() {
+    return request<WarehouseItem[]>('/warehouse');
+  },
+  getWarehouseItem(id: string) {
+    return request<WarehouseItem>(`/warehouse/${encodeURIComponent(id)}`);
+  },
+  addWarehouseStock(item: Omit<WarehouseItem, 'id'>) {
+    return request<WarehouseItem>('/warehouse', { method: 'POST', body: JSON.stringify(item) });
+  },
+  updateWarehouseItem(item: WarehouseItem) {
+    return request<WarehouseItem>(`/warehouse/${encodeURIComponent(item.id)}`, { method: 'PUT', body: JSON.stringify(item) });
+  },
+  deleteWarehouseItem(id: string) {
+    return request<void>(`/warehouse/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  importWarehouse(items: Omit<WarehouseItem, 'id'>[]) {
+    return request<{ imported: number }>('/warehouse/import', { method: 'POST', body: JSON.stringify({ items }) });
+  },
+  listWarehouseIssues(includeImages = false) {
+    return request<WarehouseIssue[]>(`/warehouse-issues${includeImages ? '?include_images=true' : ''}`);
+  },
+  issueWarehouseItem(id: string, entry: { count: number; recipientName: string; department: string; location: string; inUseDate: string }) {
+    return request<WarehouseIssue>(`/warehouse/${encodeURIComponent(id)}/issue`, { method: 'POST', body: JSON.stringify(entry) });
   },
 };

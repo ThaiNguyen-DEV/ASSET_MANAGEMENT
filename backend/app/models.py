@@ -37,6 +37,15 @@ class Location(TimestampMixin, Base):
     parent: Mapped["Location | None"] = relationship(remote_side="Location.id")
 
 
+class AssetCategoryGroup(TimestampMixin, Base):
+    __tablename__ = "asset_category_groups"
+    __table_args__ = ({"schema": "asset"},)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
 class AssetCategory(TimestampMixin, Base):
     __tablename__ = "asset_categories"
     __table_args__ = (UniqueConstraint("code", name="uq_asset_categories_code"), {"schema": "asset"})
@@ -44,6 +53,7 @@ class AssetCategory(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     code: Mapped[str | None] = mapped_column(String(30))
     name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    category_group: Mapped[str | None] = mapped_column(String(120))
     next_asset_number: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
@@ -88,6 +98,7 @@ class Asset(TimestampMixin, Base):
     in_service_date: Mapped[date | None] = mapped_column(Date)
     invoice_date: Mapped[date | None] = mapped_column(Date)
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    supplier: Mapped[str | None] = mapped_column(String(200))
     warranty_type: Mapped[str | None] = mapped_column(String(30))
     warranty_duration_months: Mapped[int | None] = mapped_column(Integer)
     warranty_start_date: Mapped[date | None] = mapped_column(Date)
@@ -108,3 +119,69 @@ class AssetQrCode(Base):
     qr_token: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, unique=True, default=uuid.uuid4)
     issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AssetWarrantyCase(TimestampMixin, Base):
+    __tablename__ = "asset_warranty_cases"
+    __table_args__ = (
+        CheckConstraint("returned_date IS NULL OR returned_date >= sent_date", name="ck_warranty_return_not_before_sent"),
+        Index("ix_warranty_cases_asset_sent", "asset_id", "sent_date"),
+        Index("uq_warranty_case_open_per_asset", "asset_id", unique=True, postgresql_where=text("returned_date IS NULL")),
+        {"schema": "asset"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    asset_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.assets.id", ondelete="RESTRICT"), nullable=False)
+    sent_date: Mapped[date] = mapped_column(Date, nullable=False)
+    returned_date: Mapped[date | None] = mapped_column(Date)
+    provider: Mapped[str | None] = mapped_column(String(200))
+    issue: Mapped[str | None] = mapped_column(Text)
+    resolution: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class WarehouseItem(TimestampMixin, Base):
+    __tablename__ = "warehouse_items"
+    __table_args__ = (
+        CheckConstraint("quantity >= 0", name="ck_warehouse_items_quantity_nonnegative"),
+        Index("ix_warehouse_items_name_model", "asset_name", "model"),
+        {"schema": "asset"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    asset_name: Mapped[str] = mapped_column(String(300), nullable=False)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.asset_categories.id", ondelete="RESTRICT"))
+    model: Mapped[str | None] = mapped_column(String(200))
+    cabinet_name: Mapped[str | None] = mapped_column(String(120))
+    floor_name: Mapped[str | None] = mapped_column(String(120))
+    storage_section: Mapped[str | None] = mapped_column(String(120))
+    pack_name: Mapped[str | None] = mapped_column(String(120))
+    specifications: Mapped[str | None] = mapped_column(Text)
+    supplier: Mapped[str | None] = mapped_column(String(200))
+    unit_name: Mapped[str | None] = mapped_column(String(40))
+    usage_location: Mapped[str | None] = mapped_column(String(200))
+    image_data: Mapped[str | None] = mapped_column(Text)
+    warranty_term_raw: Mapped[str | None] = mapped_column(Text)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+
+
+class WarehouseIssue(TimestampMixin, Base):
+    __tablename__ = "warehouse_issues"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="ck_warehouse_issues_quantity_positive"),
+        Index("ix_warehouse_issues_issued_at", "issued_at"),
+        {"schema": "asset"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    warehouse_item_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("asset.warehouse_items.id", ondelete="SET NULL"))
+    item_name: Mapped[str] = mapped_column(String(300), nullable=False)
+    item_details: Mapped[dict | None] = mapped_column(JSONB)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_name: Mapped[str | None] = mapped_column(String(40))
+    recipient_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    department_name: Mapped[str | None] = mapped_column(String(150))
+    location_name: Mapped[str | None] = mapped_column(String(200))
+    in_use_date: Mapped[date | None] = mapped_column(Date)
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -1,4 +1,5 @@
 import type { Asset } from './types';
+import { createUuid } from './utils/uuid';
 
 export type ExcelParseResult = {
   assets: Asset[];
@@ -42,7 +43,7 @@ const excelDateToIso = (value: unknown): string => {
 
 const rowIdentity = (asset: Asset) => {
   if (asset.assetCode.trim()) return `code:${asset.assetCode.trim().toLocaleLowerCase()}`;
-  return [asset.name, asset.department, asset.location, asset.model, asset.quantity]
+  return [asset.stt, asset.name, asset.department, asset.location, asset.category, asset.model, asset.quantity]
     .map(value => String(value ?? '').trim().toLocaleLowerCase())
     .join('|');
 };
@@ -54,38 +55,55 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
   const assets = rows.map((sourceData, index) => {
     const entries = Object.entries(sourceData);
     const find = (...aliases: string[]): unknown => {
-      const normalizedAliases = aliases.map(normalizeHeader);
-      const match = entries.find(([header]) => normalizedAliases.some(alias => normalizeHeader(header).includes(alias)));
+      const normalizedAliases = aliases.map(normalizeHeader).sort((a, b) => b.length - a.length);
+      const normalizedHeaders = entries.map(([header]) => normalizeHeader(header));
+      const exactIndex = normalizedHeaders.findIndex(header => normalizedAliases.includes(header));
+      const match = exactIndex >= 0
+        ? entries[exactIndex]
+        : entries.find(([header]) => normalizedAliases.some(alias => normalizeHeader(header).includes(alias)));
       return match?.[1] ?? '';
     };
     const findDate = (...aliases: string[]): unknown => {
-      const normalizedAliases = aliases.map(normalizeHeader);
+      const normalizedAliases = aliases.map(normalizeHeader).sort((a, b) => b.length - a.length);
       const match = entries.find(([header]) => {
         const normalized = normalizeHeader(header);
-        return normalized.startsWith('ngay ') && normalizedAliases.some(alias => normalized.includes(alias));
+        const isDateHeader = normalized.startsWith('ngay ') || normalized.startsWith('date ');
+        return isDateHeader && normalizedAliases.some(alias => normalized.includes(alias));
       });
       return match?.[1] ?? '';
     };
+    const findWarranty = (): unknown => {
+      const match = entries
+        .filter(([header]) => {
+          const normalized = normalizeHeader(header);
+          const isWarrantyColumn = normalized.includes('bao hanh') || normalized.includes('warranty') || normalized.includes('thoi han');
+          const isSupplierColumn = normalized.includes('nha cung cap') || normalized.includes('don vi') || normalized.includes('supplier') || normalized.includes('vendor');
+          return isWarrantyColumn && !isSupplierColumn;
+        })
+        .sort(([a], [b]) => normalizeHeader(b).length - normalizeHeader(a).length)[0];
+      return match?.[1] ?? '';
+    };
     const stringValue = (...aliases: string[]) => String(find(...aliases) ?? '').trim();
-    const quantityValue = find('so luong', 'so hieu', 'serial');
-    const unifiedCode = stringValue('ma tai san') || stringValue('dan nhan', 'ma nhan');
+    const quantityValue = find('so luong', 'so hieu', 'serial number', 'serial');
+    const unifiedCode = stringValue('ma thiet bi', 'ma tai san') || stringValue('dan nhan', 'ma nhan');
     const asset: Asset = {
-      id: crypto.randomUUID(),
-      token: crypto.randomUUID(),
+      id: createUuid(),
+      token: createUuid(),
       stt: stringValue('stt') || String(index + 1),
-      name: stringValue('ten thiet bi', 'ten dung cu', 'dung cu', 'ten'),
-      department: stringValue('bo phan'),
-      location: stringValue('vi tri'),
-      userTitle: stringValue('chuc danh'),
+      name: stringValue('ten thiet bi', 'ten dung cu', 'ten tai san', 'dung cu', 'ten'),
+      department: stringValue('bo phan quan ly su dung', 'bo phan quan ly', 'phong ban', 'bo phan'),
+      location: stringValue('vi tri thiet bi', 'vi tri tai san', 'vi tri lap dat', 'vi tri'),
+      userTitle: stringValue('chuc danh nguoi su dung', 'chuc danh', 'nguoi su dung'),
       assetCode: unifiedCode,
       model: stringValue('model'),
       quantity: typeof quantityValue === 'number' ? quantityValue : String(quantityValue ?? '').trim(),
       inUseDate: excelDateToIso(findDate('ngay dua', 'su dung')),
       invoiceDate: excelDateToIso(findDate('ngay xuat hoa don', 'ngay hoa don')),
-      value: find('gia tri') as number | string,
-      warranty: stringValue('thoi gian bao hanh', 'bao hanh'),
+      value: find('gia tri thiet bi theo hd', 'gia tri thiet bi', 'gia tri tai san theo hd', 'gia tri tai san', 'purchase price', 'gia tri') as number | string,
+      warranty: String(findWarranty() ?? '').trim(),
+      supplier: stringValue('nha cung cap', 'don vi bao hanh', 'supplier', 'vendor'),
       labelCode: unifiedCode,
-      category: stringValue('category', 'loai'),
+      category: stringValue('phan loai', 'category', 'loai thiet bi', 'loai'),
       sourceData,
     };
     if (!asset.name) missingNames.push(index + 1);
