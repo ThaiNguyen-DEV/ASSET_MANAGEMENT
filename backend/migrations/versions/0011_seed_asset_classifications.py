@@ -46,6 +46,7 @@ def upgrade() -> None:
         "asset_category_groups",
         sa.column("id", sa.Uuid()),
         sa.column("name", sa.String(length=120)),
+        schema="asset",
     )
     group_names = set(connection.execute(sa.text("SELECT name FROM asset.asset_category_groups")).scalars().all())
     for group in ASSET_CATEGORY_DEFAULTS:

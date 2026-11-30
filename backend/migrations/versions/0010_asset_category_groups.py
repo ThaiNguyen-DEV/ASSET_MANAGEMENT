@@ -28,6 +28,7 @@ def upgrade() -> None:
         "asset_category_groups",
         sa.column("id", postgresql.UUID(as_uuid=True)),
         sa.column("name", sa.String(length=120)),
+        schema="asset",
     )
     connection = op.get_bind()
     existing = connection.execute(sa.text(
@@ -41,6 +42,7 @@ def upgrade() -> None:
         sa.column("id", postgresql.UUID(as_uuid=True)),
         sa.column("name", sa.String(length=120)),
         sa.column("category_group", sa.String(length=120)),
+        schema="asset",
     )
     to_insert = []
     for group, children in ASSET_CATEGORY_DEFAULTS.items():
