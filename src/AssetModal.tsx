@@ -53,7 +53,7 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
   ];
 
   const createAsset = async () => {
-    const count = isNew ? Number(labelRequired ? batchCount : unlabeledCount) : 1;
+    const count = isNew ? Number(labelRequired ? batchCount : unlabeledCount) : Number(labelRequired ? 1 : unlabeledCount);
     const categoryGroup = value.categoryGroup === '__other__' ? otherCategoryGroup.trim() : value.categoryGroup || '';
     const category = value.category === '__other__' ? otherCategory.trim() : value.category;
     try {
@@ -129,7 +129,8 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
             {subcategoryChoices.map(item => <option key={item} value={item}>{item}</option>)}
             {(value.categoryGroup && value.categoryGroup !== '__other__' || value.categoryGroup === '__other__') && <option value="__other__">Khác</option>}
           </select>{value.category === '__other__' && <input required placeholder="Nhập tên phân loại mới" value={otherCategory} onChange={event => setOtherCategory(event.target.value)} />}<small>Phân loại mới sẽ được lưu vào danh mục chính đang chọn.</small></label>
-          {isNew && <label className="wide label-choice"><span><input type="checkbox" checked={!labelRequired} onChange={event => { setLabelRequired(!event.target.checked); setConfirmUnlabeled(false); }} /> Không cần dán nhãn thiết bị này</span><small>Nếu chọn, hệ thống không cấp mã thiết bị hoặc QR cho hồ sơ này.</small></label>}
+          {(isNew || asset.labelRequired !== false) && <label className="wide label-choice"><span><input type="checkbox" checked={!labelRequired} onChange={event => { setLabelRequired(!event.target.checked); setConfirmUnlabeled(false); }} /> Không cần dán nhãn thiết bị này</span><small>Nếu chọn, hệ thống không cấp mã thiết bị hoặc QR cho hồ sơ này.</small></label>}
+          {!isNew && asset.labelRequired === false && <label className="wide label-choice"><span>✓ Không cần dán nhãn thiết bị này</span><small>Hồ sơ đang được quản lý theo số lượng và không có QR để in.</small></label>}
           {isNew && (labelRequired ? <label>Số thiết bị cần tạo<input required type="number" inputMode="numeric" min={1} max={100} step={1} value={batchCount} onChange={event => setBatchCount(event.target.value)} /><small>Mỗi chiếc được lưu riêng, có mã và QR riêng.</small></label> : <label>Số lượng<input required type="number" inputMode="numeric" min={1} max={100000} step={1} value={unlabeledCount} onChange={event => setUnlabeledCount(event.target.value)} /><small>Lưu thành một hồ sơ chung, không tạo mã hoặc QR riêng từng chiếc.</small></label>)}
           {!isNew && !labelRequired && <label>Số lượng<input required type="number" inputMode="numeric" min={1} max={100000} step={1} value={unlabeledCount} onChange={event => setUnlabeledCount(event.target.value)} /><small>Hồ sơ chung không có mã dán nhãn.</small></label>}
           <label>Mã thiết bị / mã dán nhãn<input readOnly value={isNew ? labelRequired ? 'Mã và UUID sẽ được cấp riêng cho từng thiết bị' : 'Không cấp mã thiết bị và QR' : value.assetCode || value.labelCode} placeholder="Chọn bộ phận và phân loại để hệ thống tự tạo mã" /><small>{isNew ? labelRequired ? 'Hệ thống cấp mã khi lưu' : 'Hồ sơ này không có mã dán nhãn' : 'Mã đã cấp được giữ ổn định'}</small></label>
