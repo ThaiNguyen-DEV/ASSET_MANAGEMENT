@@ -97,7 +97,7 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
       assetCode: unifiedCode,
       model: stringValue('model'),
       quantity: typeof quantityValue === 'number' ? quantityValue : String(quantityValue ?? '').trim(),
-      labelRequired: !['khong', 'khong can', 'false', 'no', '0'].includes(stringValue('yeu cau dan nhan', 'can dan nhan', 'label required').toLocaleLowerCase()),
+      labelRequired: !['khong', 'khong can', 'false', 'no', '0'].includes(normalizeHeader(stringValue('yeu cau dan nhan', 'can dan nhan', 'label required'))),
       inUseDate: excelDateToIso(findDate('ngay dua', 'su dung')),
       invoiceDate: excelDateToIso(findDate('ngay xuat hoa don', 'ngay hoa don')),
       value: find('gia tri thiet bi theo hd', 'gia tri thiet bi', 'gia tri tai san theo hd', 'gia tri tai san', 'purchase price', 'gia tri') as number | string,

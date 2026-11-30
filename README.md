@@ -13,7 +13,7 @@ Open the URL printed by Vite (usually `http://localhost:5173`). Create a product
 
 ## Data source checked
 
-The supplied `DS DỤNG CỤ.xlsx` is a single-sheet workbook named `Sheet1`, with data starting on row 3. Its headers describe 10 fields: STT, device name, department, location, asset code, model, serial number, in-use date, warranty period and supplier. It is not the 13-column workbook named in the project brief. The importer reads the actual workbook headers and retains unknown source columns in the preview only; export uses the specified 13-column asset layout. No workbook data was altered or copied into the app automatically.
+The supplied `DS DỤNG CỤ.xlsx` is a single-sheet workbook named `Sheet1`, with data starting on row 3. Its headers describe 10 fields: STT, device name, department, location, asset code, model, serial number, in-use date, warranty period and supplier. The importer reads workbook headers and retains unknown source columns in the preview; export includes 16 fields, including quantity, label requirement, and notes. No workbook data was altered or copied into the app automatically.
 
 ## VM114 deployment status
 
@@ -30,4 +30,4 @@ Nginx configuration is tracked in `deploy/caro-asset.nginx.conf`; it includes th
 
 ## Current scope
 
-The app includes asset CRUD, search and department filtering, a data-driven dashboard, warranty overview, UUID detail routes, QR generation, Excel sheet selection and preview, merge/update/replace import modes, 13-field Excel export, and responsive navigation. Shared data access uses `src/api.ts`; `src/service.ts` remains for migrating existing browser data into the server database.
+The app includes asset CRUD, search and department filtering, a data-driven dashboard, warranty overview, UUID detail routes, QR generation, Excel sheet selection and preview, merge/update/replace import modes, 16-field asset Excel export, warehouse Excel import/export, and responsive navigation. Shared data access uses `src/api.ts`; `src/service.ts` remains for migrating existing browser data into the server database.

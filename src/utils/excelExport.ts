@@ -4,11 +4,11 @@ import type { Asset } from '../types';
 
 const columns = [
   'STT', 'TÊN THIẾT BỊ', 'BỘ PHẬN', 'VỊ TRÍ',
-  'PHÂN LOẠI', 'MODEL', 'SỐ LƯỢNG', 'CẦN DÁN NHÃN', 'GHI CHÚ', 'NHÀ CUNG CẤP/ĐƠN VỊ BẢO HÀNH, SỬA CHỮA', 'NGÀY ĐƯA VÀO SỬ DỤNG',
+  'DANH MỤC', 'PHÂN LOẠI', 'MODEL', 'SỐ LƯỢNG', 'CẦN DÁN NHÃN', 'GHI CHÚ', 'NHÀ CUNG CẤP/ĐƠN VỊ BẢO HÀNH, SỬA CHỮA', 'NGÀY ĐƯA VÀO SỬ DỤNG',
   'NGÀY XUẤT HÓA ĐƠN', 'GIÁ TRỊ THIẾT BỊ', 'THỜI HẠN BẢO HÀNH', 'MÃ THIẾT BỊ / DÁN NHÃN',
 ];
 
-const columnWidths = [8, 36, 22, 26, 22, 20, 12, 16, 40, 34, 20, 20, 20, 20, 52];
+const columnWidths = [8, 36, 22, 26, 28, 22, 20, 12, 16, 40, 34, 20, 20, 20, 20, 52];
 
 function formatDate(value: string): string {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -253,7 +253,8 @@ export function exportAssetsToExcel(assets: Asset[]): void {
     subtitle: `Tổng số thiết bị: ${assets.reduce((sum, asset) => sum + Number(asset.quantity || 1), 0)}`, columns, widths: columnWidths,
     rows: assets.map((asset, index) => [
       asset.stt || String(index + 1), asset.name, asset.department, asset.location,
-      asset.category, asset.model, asset.quantity || 1, asset.labelRequired === false ? 'Không' : 'Có', asset.notes || '', asset.supplier, formatDate(asset.inUseDate),
+      asset.categoryGroup || String(asset.sourceData?.categoryGroup || ''), asset.category, asset.model,
+      asset.quantity || 1, asset.labelRequired === false ? 'Không' : 'Có', asset.notes || '', asset.supplier, formatDate(asset.inUseDate),
       formatDate(asset.invoiceDate), asset.value, asset.warranty, asset.assetCode || asset.labelCode,
     ]),
   });
