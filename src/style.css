@@ -898,6 +898,72 @@ td {
     text-align: center
 }
 
+.template-dialog {
+    position: relative;
+    width: min(560px, 100%);
+    text-align: left;
+}
+
+.template-dialog h2 {
+    margin: 0 40px 6px 0;
+    color: #273a31;
+    font: 700 20px Manrope, sans-serif;
+}
+
+.template-dialog > p {
+    margin: 0 0 18px;
+    color: #849189;
+    font-size: 12px;
+}
+
+.template-dialog-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+}
+
+.template-download-list {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.template-download-option {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #e4ebe6;
+    border-radius: 9px;
+    color: #31463b;
+    text-decoration: none;
+}
+
+.template-download-option:hover {
+    border-color: #c9d8ce;
+    background: #fbfcfb;
+}
+
+.template-download-option > svg {
+    color: #a52334;
+}
+
+.template-download-option span {
+    display: grid;
+    gap: 4px;
+}
+
+.template-download-option small {
+    color: #849189;
+    line-height: 1.5;
+}
+
+.template-download-option strong {
+    color: #a52334;
+    font-size: 12px;
+}
+
 .access-card {
     width: min(520px, 100%);
     margin: 8vh auto 0;
