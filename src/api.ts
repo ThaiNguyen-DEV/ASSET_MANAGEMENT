@@ -80,7 +80,8 @@ export const apiService = {
   },
   saveAsset(asset: Asset, create: boolean) {
     const path = create ? '/assets' : `/assets/${encodeURIComponent(asset.id)}`;
-    return request<Asset>(path, { method: create ? 'POST' : 'PUT', body: JSON.stringify(asset) });
+    const payload = { ...asset, token: asset.labelRequired === false ? null : asset.token || null };
+    return request<Asset>(path, { method: create ? 'POST' : 'PUT', body: JSON.stringify(payload) });
   },
   deleteAsset(id: string) {
     return request<void>(`/assets/${encodeURIComponent(id)}`, { method: 'DELETE' });
