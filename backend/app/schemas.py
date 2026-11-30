@@ -28,6 +28,7 @@ class AssetPayload(BaseModel):
     userTitle: str | None = Field(default=None, max_length=150)
     assetCode: str | None = Field(default=None, max_length=250)
     labelCode: str | None = Field(default=None, max_length=250)
+    labelRequired: bool = True
     model: str | None = Field(default=None, max_length=200)
     quantity: int | str | None = None
     inUseDate: str | None = None
@@ -61,7 +62,7 @@ class CatalogDeletePayload(BaseModel):
 
 
 class AssetBulkCreateRequest(AssetPayload):
-    count: int = Field(ge=1, le=100)
+    count: int = Field(ge=1, le=100000)
 
 
 class WarehouseItemPayload(BaseModel):

@@ -4,11 +4,11 @@ import type { Asset } from '../types';
 
 const columns = [
   'STT', 'TÊN THIẾT BỊ', 'BỘ PHẬN', 'VỊ TRÍ',
-  'PHÂN LOẠI', 'MODEL', 'GHI CHÚ', 'NHÀ CUNG CẤP/ĐƠN VỊ BẢO HÀNH, SỬA CHỮA', 'NGÀY ĐƯA VÀO SỬ DỤNG',
+  'PHÂN LOẠI', 'MODEL', 'SỐ LƯỢNG', 'CẦN DÁN NHÃN', 'GHI CHÚ', 'NHÀ CUNG CẤP/ĐƠN VỊ BẢO HÀNH, SỬA CHỮA', 'NGÀY ĐƯA VÀO SỬ DỤNG',
   'NGÀY XUẤT HÓA ĐƠN', 'GIÁ TRỊ THIẾT BỊ', 'THỜI HẠN BẢO HÀNH', 'MÃ THIẾT BỊ / DÁN NHÃN',
 ];
 
-const columnWidths = [8, 36, 22, 26, 22, 20, 40, 34, 20, 20, 20, 20, 52];
+const columnWidths = [8, 36, 22, 26, 22, 20, 12, 16, 40, 34, 20, 20, 20, 20, 52];
 
 function formatDate(value: string): string {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -250,10 +250,10 @@ export function extractEmbeddedImages(bytes: ArrayBuffer): Map<string, string> {
 export function exportAssetsToExcel(assets: Asset[]): void {
   exportStyledReport({
     fileName: 'caro-thiet-bi.xlsx', sheetName: 'Danh sách thiết bị', title: 'DANH SÁCH QUẢN LÝ THIẾT BỊ',
-    subtitle: `Tổng số thiết bị: ${assets.length}`, columns, widths: columnWidths,
+    subtitle: `Tổng số thiết bị: ${assets.reduce((sum, asset) => sum + Number(asset.quantity || 1), 0)}`, columns, widths: columnWidths,
     rows: assets.map((asset, index) => [
       asset.stt || String(index + 1), asset.name, asset.department, asset.location,
-      asset.category, asset.model, asset.notes || '', asset.supplier, formatDate(asset.inUseDate),
+      asset.category, asset.model, asset.quantity || 1, asset.labelRequired === false ? 'Không' : 'Có', asset.notes || '', asset.supplier, formatDate(asset.inUseDate),
       formatDate(asset.invoiceDate), asset.value, asset.warranty, asset.assetCode || asset.labelCode,
     ]),
   });

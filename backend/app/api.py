@@ -125,9 +125,9 @@ def _apply_payload(db: Session, payload: AssetPayload, row: Asset | None = None)
     if category and payload.categoryGroup:
         category.category_group = payload.categoryGroup.strip()
 
-    incoming_code = _asset_code(payload, row.id)
+    incoming_code = _asset_code(payload, row.id) if payload.labelRequired else None
     generated_sequence = None
-    if not incoming_code and not row.asset_code:
+    if payload.labelRequired and not incoming_code and not row.asset_code:
         generated = _generated_asset_code(db, department, category, payload.model, row.id)
         if generated:
             incoming_code, generated_sequence = generated
@@ -192,7 +192,7 @@ def _apply_payload(db: Session, payload: AssetPayload, row: Asset | None = None)
     row.warranty_start_date = start_date if duration else None
     row.warranty_end_date = end_date
     row.warranty_term_raw = warranty
-    row.source_data = {**(payload.sourceData or {}), "categoryGroup": payload.categoryGroup or (payload.sourceData or {}).get("categoryGroup", ""), "notes": _clean(payload.notes)}
+    row.source_data = {**(payload.sourceData or {}), "categoryGroup": payload.categoryGroup or (payload.sourceData or {}).get("categoryGroup", ""), "notes": _clean(payload.notes), "labelRequired": payload.labelRequired}
     return row
 
 
@@ -207,6 +207,12 @@ def _ensure_qr(db: Session, row: Asset, requested_token: uuid.UUID | None = None
     return token
 
 
+def _revoke_qr(db: Session, row: Asset) -> None:
+    now = datetime.now(timezone.utc)
+    for code in db.scalars(select(AssetQrCode).where(AssetQrCode.asset_id == row.id, AssetQrCode.revoked_at.is_(None))):
+        code.revoked_at = now
+
+
 def _serialize(row: Asset, department: str | None, location: str | None, category: str | None, category_group: str | None, token: uuid.UUID | None) -> dict:
     return {
         "id": str(row.id), "token": str(token or ""), "stt": row.source_stt or "",
@@ -218,7 +224,7 @@ def _serialize(row: Asset, department: str | None, location: str | None, categor
         "invoiceDate": row.invoice_date.isoformat() if row.invoice_date else "",
         "value": str(row.purchase_price) if row.purchase_price is not None else "", "supplier": row.supplier or "",
         "warranty": row.warranty_term_raw or "", "category": category or "",
-        "categoryGroup": category_group or (row.source_data or {}).get("categoryGroup", ""), "notes": (row.source_data or {}).get("notes", ""), "sourceData": row.source_data,
+        "categoryGroup": category_group or (row.source_data or {}).get("categoryGroup", ""), "notes": (row.source_data or {}).get("notes", ""), "labelRequired": (row.source_data or {}).get("labelRequired", True), "sourceData": row.source_data,
     }
 
 
@@ -250,7 +256,8 @@ def _save(db: Session, payload: AssetPayload, row: Asset | None = None) -> Asset
     _apply_payload(db, payload, row)
     db.add(row)
     db.flush()
-    _ensure_qr(db, row, payload.token if is_new else None)
+    if payload.labelRequired:
+        _ensure_qr(db, row, payload.token if is_new else None)
     return row
 
 
@@ -296,7 +303,10 @@ def update_asset(asset_id: uuid.UUID, payload: AssetPayload, _admin: str = Depen
     try:
         _apply_payload(db, payload, row)
         db.flush()
-        _ensure_qr(db, row)
+        if payload.labelRequired:
+            _ensure_qr(db, row)
+        else:
+            _revoke_qr(db, row)
         db.commit()
         return _serialize(*db.execute(_asset_query(db, Asset.id == row.id)).one())
     except IntegrityError as exc:
@@ -344,7 +354,10 @@ def import_assets(payload: AssetImportRequest, _admin: str = Depends(require_adm
             if row and payload.mode in ("update", "replace"):
                 _apply_payload(db, item, row)
                 row.deleted_at = None
-                _ensure_qr(db, row)
+                if item.labelRequired:
+                    _ensure_qr(db, row)
+                else:
+                    _revoke_qr(db, row)
                 updated += 1
                 imported_ids.add(row.id)
             else:
@@ -475,17 +488,22 @@ def create_assets_bulk(payload: AssetBulkCreateRequest, _admin: str = Depends(re
     base = payload.model_dump(exclude={"count"})
     created_ids: list[uuid.UUID] = []
     try:
-        for _ in range(payload.count):
-            unit = AssetPayload.model_validate({
-                **base,
-                "id": uuid.uuid4(),
-                "token": uuid.uuid4(),
-                "assetCode": None,
-                "labelCode": None,
-                "quantity": 1,
-            })
+        if not payload.labelRequired:
+            unit = AssetPayload.model_validate({**base, "id": uuid.uuid4(), "token": None, "assetCode": None, "labelCode": None, "quantity": payload.count})
             row = _save(db, unit)
             created_ids.append(row.id)
+        else:
+            for _ in range(payload.count):
+                unit = AssetPayload.model_validate({
+                    **base,
+                    "id": uuid.uuid4(),
+                    "token": uuid.uuid4(),
+                    "assetCode": None,
+                    "labelCode": None,
+                    "quantity": 1,
+                })
+                row = _save(db, unit)
+                created_ids.append(row.id)
         db.commit()
     except IntegrityError as exc:
         db.rollback()

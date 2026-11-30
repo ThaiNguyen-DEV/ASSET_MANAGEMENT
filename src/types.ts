@@ -2,7 +2,7 @@ export type Asset = {
   id: string; token: string; stt: string; name: string; department: string; location: string;
   userTitle: string; assetCode: string; model: string; quantity: number | string;
   inUseDate: string; invoiceDate: string; value: number | string; warranty: string;
-  labelCode: string; category: string; categoryGroup?: string; sourceData?: Record<string, unknown>;
+  labelCode: string; labelRequired?: boolean; category: string; categoryGroup?: string; sourceData?: Record<string, unknown>;
   supplier: string; notes?: string; createdAt?: string;
 };
 

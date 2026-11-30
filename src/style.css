@@ -1021,6 +1021,22 @@ td {
     font-size: 10px
 }
 
+.formgrid label.label-choice > span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #26372f;
+    font-size: 13px;
+}
+
+.formgrid label.label-choice input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: #a52334;
+}
+
 .date-field {
     display: flex;
     position: relative;

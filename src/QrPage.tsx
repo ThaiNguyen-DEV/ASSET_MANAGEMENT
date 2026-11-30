@@ -17,9 +17,10 @@ export default function QrPage({ assets, catalogs }: Props) {
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [customDate, setCustomDate] = useState('');
 
+  const labeledAssets = assets.filter(asset => asset.labelRequired !== false);
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    return assets.filter(asset => {
+    return labeledAssets.filter(asset => {
       const matchesQuery = !term || [asset.name, asset.assetCode, asset.model, asset.category]
         .some(value => value.toLocaleLowerCase().includes(term));
       const matchesDate = dateFilter === 'all' || (dateFilter === 'today'
@@ -28,7 +29,7 @@ export default function QrPage({ assets, catalogs }: Props) {
       return matchesQuery && matchesDate && (!department || asset.department === department)
         && (!category || asset.category === category);
     });
-  }, [assets, query, dateFilter, customDate, department, category]);
+  }, [labeledAssets, query, dateFilter, customDate, department, category]);
 
   return <>
     <div className="welcome"><div><small>NHẬN DIỆN</small><h1>Mã thiết bị & QR Code</h1><p>Lọc theo ngày thêm, bộ phận hoặc phân loại để in đúng tem cần dùng.</p></div>
@@ -40,7 +41,7 @@ export default function QrPage({ assets, catalogs }: Props) {
         {dateFilter === 'custom' && <input aria-label="Ngày thêm thiết bị" type="date" value={customDate} onChange={event => setCustomDate(event.target.value)} />}
         <select value={department} onChange={event => setDepartment(event.target.value)}><option value="">Tất cả bộ phận</option>{catalogs.departments.map(value => <option key={value}>{value}</option>)}</select>
         <select value={category} onChange={event => setCategory(event.target.value)}><option value="">Tất cả phân loại</option>{catalogs.categories.map(value => <option key={value}>{value}</option>)}</select>
-        <span>{filtered.length} / {assets.length} thiết bị</span>
+        <span>{filtered.length} / {labeledAssets.length} thiết bị cần dán nhãn</span>
       </div>
     </section>
     {filtered.length ? <div className="qrgrid">{filtered.map(asset => <QrCard key={asset.id} asset={asset} />)}</div>

@@ -20,6 +20,9 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
   const [value, setValue] = useState({ ...asset, categoryGroup: asset.categoryGroup || inferredGroup });
   const [otherWarranty, setOtherWarranty] = useState('');
   const [batchCount, setBatchCount] = useState('1');
+  const [unlabeledCount, setUnlabeledCount] = useState(String(asset.quantity || 1));
+  const [labelRequired, setLabelRequired] = useState(asset.labelRequired !== false);
+  const [confirmUnlabeled, setConfirmUnlabeled] = useState(false);
   const [otherCategory, setOtherCategory] = useState('');
   const [otherCategoryGroup, setOtherCategoryGroup] = useState('');
   const [saving, setSaving] = useState(false);
@@ -49,15 +52,31 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
     ['value', 'Giá trị thiết bị (VNĐ)'], ['warranty', 'Thời hạn bảo hành'],
   ];
 
+  const createAsset = async () => {
+    const count = isNew ? Number(labelRequired ? batchCount : unlabeledCount) : 1;
+    const categoryGroup = value.categoryGroup === '__other__' ? otherCategoryGroup.trim() : value.categoryGroup || '';
+    const category = value.category === '__other__' ? otherCategory.trim() : value.category;
+    try {
+      setSaving(true);
+      if (value.categoryGroup === '__other__') await addCategoryGroup(categoryGroup);
+      if (value.category === '__other__') await addClassification(category, categoryGroup);
+      save({ ...value, categoryGroup, category, labelRequired, quantity: isNew ? labelRequired ? 1 : count : labelRequired ? value.quantity : count, value: parseMoney(value.value), warranty: value.warranty === 'Khác' ? otherWarranty.trim() : value.warranty }, count);
+    } catch (error) {
+      alert(`Không thể tạo danh mục hoặc phân loại mới: ${(error as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if ([value.inUseDate, value.invoiceDate].some(date => date && !/^na$/i.test(String(date)) && !/^\d{4}-\d{2}-\d{2}$/.test(String(date)))) {
       alert('Vui lòng nhập ngày hợp lệ theo dd/mm/yyyy');
       return;
     }
-    const count = isNew ? Number(batchCount) : 1;
-    if (!Number.isInteger(count) || count < 1 || count > 100) {
-      alert('Số thiết bị cần tạo phải từ 1 đến 100');
+    const count = isNew ? Number(labelRequired ? batchCount : unlabeledCount) : 1;
+    if (!Number.isInteger(count) || count < 1 || count > (labelRequired ? 100 : 100000)) {
+      alert(labelRequired ? 'Số thiết bị cần tạo phải từ 1 đến 100' : 'Số lượng phải từ 1 đến 100.000');
       return;
     }
     const categoryGroup = value.categoryGroup === '__other__' ? otherCategoryGroup.trim() : value.categoryGroup || '';
@@ -74,22 +93,14 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
       alert('Vui lòng chọn danh mục chính trước khi tạo phân loại');
       return;
     }
-    try {
-      setSaving(true);
-      if (value.categoryGroup === '__other__') await addCategoryGroup(categoryGroup);
-      if (value.category === '__other__') await addClassification(category, categoryGroup);
-      save({ ...value, categoryGroup, category, value: parseMoney(value.value), warranty: value.warranty === 'Khác' ? otherWarranty.trim() : value.warranty }, count);
-    } catch (error) {
-      alert(`Không thể tạo danh mục hoặc phân loại mới: ${(error as Error).message}`);
-    } finally {
-      setSaving(false);
-    }
+    if (isNew && !labelRequired) { setConfirmUnlabeled(true); return; }
+    await createAsset();
   };
 
   return <div className="overlay" onClick={event => event.target === event.currentTarget && close()}>
     <div className="modal">
       <div className="sectionhead">
-        <div><h2>{isNew ? 'Thêm thiết bị' : 'Chỉnh sửa thiết bị'}</h2><p>{isNew ? 'Nhập thông tin chung; mỗi thiết bị được tạo riêng với mã và QR riêng.' : 'Thông tin thiết bị khách sạn'}</p></div>
+        <div><h2>{isNew ? 'Thêm thiết bị' : 'Chỉnh sửa thiết bị'}</h2><p>{isNew ? 'Nhập thông tin chung; có thể chọn tạo hồ sơ số lượng không cần dán nhãn.' : 'Thông tin thiết bị khách sạn'}</p></div>
         <button type="button" className="plain" onClick={close} aria-label="Đóng"><X /></button>
       </div>
       <form onSubmit={submit}>
@@ -118,11 +129,14 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
             {subcategoryChoices.map(item => <option key={item} value={item}>{item}</option>)}
             {(value.categoryGroup && value.categoryGroup !== '__other__' || value.categoryGroup === '__other__') && <option value="__other__">Khác</option>}
           </select>{value.category === '__other__' && <input required placeholder="Nhập tên phân loại mới" value={otherCategory} onChange={event => setOtherCategory(event.target.value)} />}<small>Phân loại mới sẽ được lưu vào danh mục chính đang chọn.</small></label>
-          {isNew && <label>Số thiết bị cần tạo<input required type="number" inputMode="numeric" min={1} max={100} step={1} value={batchCount} onChange={event => setBatchCount(event.target.value)} /><small>Mỗi chiếc được lưu riêng, có mã và QR riêng.</small></label>}
-          <label>Mã thiết bị / mã dán nhãn<input readOnly value={isNew ? 'Mã và UUID sẽ được cấp riêng cho từng thiết bị' : value.assetCode || value.labelCode} placeholder="Chọn bộ phận và phân loại để hệ thống tự tạo mã" /><small>{isNew ? 'Hệ thống cấp mã khi lưu' : 'Mã đã cấp được giữ ổn định'}</small></label>
+          {isNew && <label className="wide label-choice"><span><input type="checkbox" checked={!labelRequired} onChange={event => { setLabelRequired(!event.target.checked); setConfirmUnlabeled(false); }} /> Không cần dán nhãn thiết bị này</span><small>Nếu chọn, hệ thống không cấp mã thiết bị hoặc QR cho hồ sơ này.</small></label>}
+          {isNew && (labelRequired ? <label>Số thiết bị cần tạo<input required type="number" inputMode="numeric" min={1} max={100} step={1} value={batchCount} onChange={event => setBatchCount(event.target.value)} /><small>Mỗi chiếc được lưu riêng, có mã và QR riêng.</small></label> : <label>Số lượng<input required type="number" inputMode="numeric" min={1} max={100000} step={1} value={unlabeledCount} onChange={event => setUnlabeledCount(event.target.value)} /><small>Lưu thành một hồ sơ chung, không tạo mã hoặc QR riêng từng chiếc.</small></label>)}
+          {!isNew && !labelRequired && <label>Số lượng<input required type="number" inputMode="numeric" min={1} max={100000} step={1} value={unlabeledCount} onChange={event => setUnlabeledCount(event.target.value)} /><small>Hồ sơ chung không có mã dán nhãn.</small></label>}
+          <label>Mã thiết bị / mã dán nhãn<input readOnly value={isNew ? labelRequired ? 'Mã và UUID sẽ được cấp riêng cho từng thiết bị' : 'Không cấp mã thiết bị và QR' : value.assetCode || value.labelCode} placeholder="Chọn bộ phận và phân loại để hệ thống tự tạo mã" /><small>{isNew ? labelRequired ? 'Hệ thống cấp mã khi lưu' : 'Hồ sơ này không có mã dán nhãn' : 'Mã đã cấp được giữ ổn định'}</small></label>
         </div>
         <div className="modalfoot"><button type="button" className="outline" onClick={close}>Hủy</button><button type="submit" className="primary" disabled={saving}><Check />{saving ? 'Đang lưu…' : isNew ? 'Tạo thiết bị' : 'Lưu thiết bị'}</button></div>
       </form>
     </div>
+    {confirmUnlabeled && <div className="overlay" onClick={event => event.target === event.currentTarget && setConfirmUnlabeled(false)}><div className="dialog"><h3>Xác nhận không dán nhãn?</h3><p>Bạn đang tạo một hồ sơ chung cho <b>{unlabeledCount}</b> thiết bị. Hồ sơ này sẽ không có mã thiết bị hoặc QR để dán. Bạn có chắc muốn tiếp tục?</p><button type="button" className="outline" onClick={() => setConfirmUnlabeled(false)}>Quay lại</button>{' '}<button type="button" className="primary" disabled={saving} onClick={() => { setConfirmUnlabeled(false); void createAsset(); }}>{saving ? 'Đang tạo…' : 'Xác nhận tạo không dán nhãn'}</button></div></div>}
   </div>;
 }
