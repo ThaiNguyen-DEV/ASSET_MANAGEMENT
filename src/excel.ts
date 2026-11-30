@@ -15,6 +15,16 @@ const normalizeHeader = (value: string) => value
   .toLowerCase()
   .trim();
 
+const requiresLabel = (value: unknown): boolean => {
+  if (value === false || value === 0) return false;
+  const normalized = normalizeHeader(String(value ?? ''));
+  if (!normalized) return true;
+  return !(
+    normalized === 'false' || normalized === 'no' || normalized === '0' ||
+    normalized === 'n' || normalized.startsWith('khong')
+  );
+};
+
 const excelDateToIso = (value: unknown): string => {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
     return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
@@ -97,7 +107,7 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
       assetCode: unifiedCode,
       model: stringValue('model'),
       quantity: typeof quantityValue === 'number' ? quantityValue : String(quantityValue ?? '').trim(),
-      labelRequired: !['khong', 'khong can', 'false', 'no', '0'].includes(normalizeHeader(stringValue('yeu cau dan nhan', 'can dan nhan', 'label required'))),
+      labelRequired: requiresLabel(find('yeu cau dan nhan', 'can dan nhan', 'dan nhan', 'label required')),
       inUseDate: excelDateToIso(findDate('ngay dua', 'su dung')),
       invoiceDate: excelDateToIso(findDate('ngay xuat hoa don', 'ngay hoa don')),
       value: find('gia tri thiet bi theo hd', 'gia tri thiet bi', 'gia tri tai san theo hd', 'gia tri tai san', 'purchase price', 'gia tri') as number | string,
