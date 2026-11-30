@@ -45,7 +45,7 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
     ['model', 'Model'],
     ['supplier', 'Nhà cung cấp/Đơn vị bảo hành, sửa chữa'],
     ['inUseDate', 'Ngày đưa vào sử dụng'], ['invoiceDate', 'Ngày xuất hóa đơn'],
-    ['value', 'Giá trị thiết bị'], ['warranty', 'Thời hạn bảo hành'],
+    ['value', 'Giá trị thiết bị (VNĐ)'], ['warranty', 'Thời hạn bảo hành'],
   ];
 
   const submit = async (event: FormEvent) => {
