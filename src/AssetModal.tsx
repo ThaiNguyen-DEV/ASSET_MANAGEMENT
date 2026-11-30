@@ -43,6 +43,7 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
   const fields: [keyof Asset, string][] = [
     ['name', 'Tên thiết bị'], ['department', 'Bộ phận'], ['location', 'Vị trí'],
     ['model', 'Model'],
+    ['notes', 'Ghi chú'],
     ['supplier', 'Nhà cung cấp/Đơn vị bảo hành, sửa chữa'],
     ['inUseDate', 'Ngày đưa vào sử dụng'], ['invoiceDate', 'Ngày xuất hóa đơn'],
     ['value', 'Giá trị thiết bị (VNĐ)'], ['warranty', 'Thời hạn bảo hành'],
@@ -103,6 +104,7 @@ export default function AssetModal({ asset, isNew, close, save, addCategoryGroup
                 {[...new Set([...warrantyOptions, String(value.warranty || '')].filter(Boolean))].map(item => <option key={item} value={item}>{item}</option>)}
               </select>{value.warranty === 'Khác' && <input required placeholder="Nhập thời hạn (ví dụ: 18 tháng)" value={otherWarranty} onChange={event => setOtherWarranty(event.target.value)} />}</>
                 : key === 'value' ? <input type="text" inputMode="numeric" placeholder="Ví dụ: 4.000.000" value={formatMoney(value.value)} onChange={event => setValue({ ...value, value: event.target.value.replace(/\D/g, '') })} />
+                  : key === 'notes' ? <textarea rows={3} placeholder="Ghi chú thông số, cấu hình hoặc đặc điểm thiết bị" value={String(value.notes || '')} onChange={event => setValue({ ...value, notes: event.target.value })} />
                   : <input required={key === 'name'} type="text" value={String(value[key] ?? '')} onChange={event => setValue({ ...value, [key]: event.target.value })} />}
           </label>)}
           <label>Danh mục<select required={isNew} value={value.categoryGroup || ''} onChange={event => {

@@ -9,11 +9,11 @@ import { exportStyledReport, extractEmbeddedImages, normalizeExcelImage } from '
 
 type Props = { catalogs: Catalogs; refreshAssets?: () => Promise<void>; notify: (message: string) => void };
 type ItemForm = Omit<WarehouseItem, 'id'>;
-const emptyForm = (): ItemForm => ({ name: '', category: '', model: '', supplier: '', cabinetName: '', floorName: '', storageSection: '', packName: '', specifications: '', unitName: 'Cái', usageLocation: '', imageData: '', quantity: 1, value: '' });
+const emptyForm = (): ItemForm => ({ name: '', category: '', model: '', supplier: '', cabinetName: '', floorName: '', storageSection: '', packName: '', specifications: '', notes: '', unitName: 'Cái', usageLocation: '', imageData: '', quantity: 1, value: '' });
 const defaultIssue = () => ({ count: 1, recipientName: '', department: '', location: '', inUseDate: '' });
 const warehouseColumns = [
   ['Tên hàng', 'name'], ['Phân loại', 'category'], ['Tủ nào', 'cabinetName'], ['Tầng nào', 'floorName'],
-  ['Ngăn lưu trữ nào', 'storageSection'], ['Pack nào', 'packName'], ['Thông số', 'specifications'],
+  ['Ngăn lưu trữ nào', 'storageSection'], ['Pack nào', 'packName'], ['Thông số', 'specifications'], ['Ghi chú', 'notes'],
   ['Nhà cung cấp', 'supplier'], ['Số lượng', 'quantity'], ['Đơn vị tính', 'unitName'],
   ['Vị trí sử dụng', 'usageLocation'], ['Đơn giá (VND)', 'value'], ['Hình ảnh', 'imageData'],
 ] as const;
@@ -23,7 +23,7 @@ function parseWarehouseRows(rows: Record<string, unknown>[]): Omit<WarehouseItem
   const aliases: Record<string, string[]> = {
     name: ['tenhang','tenthietbi','tenmat hang','name'], category: ['phanloai','category'], cabinetName: ['tunao','tu','cabinet'],
     floorName: ['tangnao','tang','floor'], storageSection: ['nganluutrunao','nganluutru','ngan','section'],
-    packName: ['packnao','pack'], specifications: ['thongso','specifications'], supplier: ['nhacungcap','supplier'],
+    packName: ['packnao','pack'], specifications: ['thongso','specifications'], notes: ['ghichu','notes','note'], supplier: ['nhacungcap','supplier'],
     quantity: ['soluong','quantity'], unitName: ['donvitinh','unit'], usageLocation: ['vitrisudung','usageLocation'],
     value: ['dongia','dongiavnd','value'],
     imageData: ['hinhanh','anh','image','imagedata'],
@@ -42,7 +42,7 @@ function parseWarehouseRows(rows: Record<string, unknown>[]): Omit<WarehouseItem
     const text = (field: string) => String(get(field) ?? '').trim();
     const specifications = text('specifications');
     const imageData = text('imageData');
-    return [{ name, category: text('category'), cabinetName: text('cabinetName'), floorName: text('floorName'), storageSection: text('storageSection'), packName: text('packName'), specifications, model: specifications.slice(0, 200), supplier: text('supplier'), quantity, unitName: text('unitName') || 'Cái', usageLocation: text('usageLocation'), value, imageData: imageData.startsWith('data:image/') ? imageData : '' }];
+    return [{ name, category: text('category'), cabinetName: text('cabinetName'), floorName: text('floorName'), storageSection: text('storageSection'), packName: text('packName'), specifications, notes: text('notes'), model: specifications.slice(0, 200), supplier: text('supplier'), quantity, unitName: text('unitName') || 'Cái', usageLocation: text('usageLocation'), value, imageData: imageData.startsWith('data:image/') ? imageData : '' }];
   });
 }
 
@@ -106,7 +106,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
       fileName: 'caro-kho-thiet-bi.xlsx', sheetName: 'Kho thiết bị', title: 'DANH SÁCH THIẾT BỊ TRONG KHO',
       subtitle: `Tổng mặt hàng: ${items.length} · Tổng số lượng: ${totalUnits}`,
       columns: warehouseColumns.map(([label]) => label),
-      widths: [34, 22, 16, 24, 18, 18, 42, 30, 15, 16, 30, 20, 24],
+      widths: [34, 22, 16, 24, 18, 18, 42, 36, 30, 15, 16, 30, 20, 24],
       rows: detailedItems.map(item => warehouseColumns.map(([, key]) => key === 'imageData' ? '' : item[key] ?? '')),
       imageColumnIndex: warehouseColumns.length - 1,
       images: images.filter(image => image.data),
@@ -230,6 +230,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
         ['Tên hàng', detailItem.name], ['Phân loại', detailItem.category], ['Tủ nào', detailItem.cabinetName],
         ['Tầng nào', detailItem.floorName], ['Ngăn lưu trữ nào', detailItem.storageSection], ['Pack nào', detailItem.packName],
         ['Thông số', detailItem.specifications], ['Nhà cung cấp', detailItem.supplier], ['Số lượng', `${detailItem.quantity} ${detailItem.unitName || 'cái'}`],
+        ['Ghi chú', detailItem.notes],
         ['Đơn vị tính', detailItem.unitName], ['Vị trí sử dụng', detailItem.usageLocation],
       ].map(([label, value]) => <div key={label}><small>{label}</small><b>{value || '—'}</b></div>)}
       {detailItem.imageData && <div className="warehouse-detail-image"><small>Hình ảnh</small><button type="button" className="warehouse-image-open" onClick={() => setImagePreview(detailItem.imageData)} aria-label="Mở ảnh kích thước lớn"><img src={detailItem.imageData} alt={detailItem.name} /><span>Bấm để xem ảnh lớn</span></button></div>}</div>}
@@ -247,6 +248,7 @@ function WarehouseFields({ form, setForm, catalogs, editing = false, handleImage
     <label>Ngăn lưu trữ nào<input value={form.storageSection} onChange={event => setForm({ ...form, storageSection: event.target.value })} /></label>
     <label>Pack nào<input value={form.packName} onChange={event => setForm({ ...form, packName: event.target.value })} /></label>
     <label className="wide">Thông số<textarea rows={2} value={form.specifications} onChange={event => setForm({ ...form, specifications: event.target.value, model: event.target.value.slice(0, 200) })} /></label>
+    <label className="wide">Ghi chú<textarea rows={3} placeholder="Ghi chú thêm về thiết bị trong kho" value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} /></label>
     <label>Nhà cung cấp<input value={form.supplier} onChange={event => setForm({ ...form, supplier: event.target.value })} /></label>
     {editing ? <label>Số lượng hiện có<input type="number" value={form.quantity} readOnly /><small>Dùng nút Nhập kho hoặc Xuất kho để thay đổi.</small></label> : <label>Số lượng nhập<input required type="number" min={0} max={100000} value={form.quantity} onChange={event => setForm({ ...form, quantity: Number(event.target.value) })} /></label>}
     <label>Đơn vị tính<input value={form.unitName} placeholder="Cái, bộ, pack..." onChange={event => setForm({ ...form, unitName: event.target.value })} /></label>

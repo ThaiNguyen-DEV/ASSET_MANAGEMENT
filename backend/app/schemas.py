@@ -35,6 +35,7 @@ class AssetPayload(BaseModel):
     value: Decimal | str | int | float | None = None
     warranty: str | None = None
     supplier: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=10000)
     category: str | None = Field(default=None, max_length=120)
     categoryGroup: str | None = Field(default=None, max_length=120)
     sourceData: dict[str, Any] | None = None
@@ -72,6 +73,7 @@ class WarehouseItemPayload(BaseModel):
     storageSection: str | None = Field(default=None, max_length=120)
     packName: str | None = Field(default=None, max_length=120)
     specifications: str | None = Field(default=None, max_length=4000)
+    notes: str | None = Field(default=None, max_length=10000)
     supplier: str | None = Field(default=None, max_length=200)
     unitName: str | None = Field(default=None, max_length=40)
     usageLocation: str | None = Field(default=None, max_length=200)

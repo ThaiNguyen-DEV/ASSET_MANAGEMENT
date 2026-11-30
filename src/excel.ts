@@ -102,6 +102,7 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
       value: find('gia tri thiet bi theo hd', 'gia tri thiet bi', 'gia tri tai san theo hd', 'gia tri tai san', 'purchase price', 'gia tri') as number | string,
       warranty: String(findWarranty() ?? '').trim(),
       supplier: stringValue('nha cung cap', 'don vi bao hanh', 'supplier', 'vendor'),
+      notes: stringValue('ghi chu', 'notes', 'note'),
       labelCode: unifiedCode,
       category: stringValue('phan loai', 'category', 'loai thiet bi', 'loai'),
       categoryGroup: stringValue('danh muc', 'nhom danh muc', 'category group'),

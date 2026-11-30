@@ -157,6 +157,7 @@ class WarehouseItem(TimestampMixin, Base):
     storage_section: Mapped[str | None] = mapped_column(String(120))
     pack_name: Mapped[str | None] = mapped_column(String(120))
     specifications: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
     supplier: Mapped[str | None] = mapped_column(String(200))
     unit_name: Mapped[str | None] = mapped_column(String(40))
     usage_location: Mapped[str | None] = mapped_column(String(200))

@@ -192,7 +192,7 @@ def _apply_payload(db: Session, payload: AssetPayload, row: Asset | None = None)
     row.warranty_start_date = start_date if duration else None
     row.warranty_end_date = end_date
     row.warranty_term_raw = warranty
-    row.source_data = {**(payload.sourceData or {}), "categoryGroup": payload.categoryGroup or (payload.sourceData or {}).get("categoryGroup", "")}
+    row.source_data = {**(payload.sourceData or {}), "categoryGroup": payload.categoryGroup or (payload.sourceData or {}).get("categoryGroup", ""), "notes": _clean(payload.notes)}
     return row
 
 
@@ -218,7 +218,7 @@ def _serialize(row: Asset, department: str | None, location: str | None, categor
         "invoiceDate": row.invoice_date.isoformat() if row.invoice_date else "",
         "value": str(row.purchase_price) if row.purchase_price is not None else "", "supplier": row.supplier or "",
         "warranty": row.warranty_term_raw or "", "category": category or "",
-        "categoryGroup": category_group or (row.source_data or {}).get("categoryGroup", ""), "sourceData": row.source_data,
+        "categoryGroup": category_group or (row.source_data or {}).get("categoryGroup", ""), "notes": (row.source_data or {}).get("notes", ""), "sourceData": row.source_data,
     }
 
 
@@ -505,7 +505,7 @@ def _serialize_warehouse(row: WarehouseItem, category: str | None, include_image
         "model": row.model or "", "supplier": row.supplier or "",
         "cabinetName": row.cabinet_name or "", "floorName": row.floor_name or "",
         "storageSection": row.storage_section or "", "packName": row.pack_name or "",
-        "specifications": row.specifications or "", "unitName": row.unit_name or "",
+        "specifications": row.specifications or "", "notes": row.notes or "", "unitName": row.unit_name or "",
         "usageLocation": row.usage_location or "", "imageData": (row.image_data or "") if include_image else "",
         "quantity": row.quantity,
         "value": str(row.purchase_price) if row.purchase_price is not None else "",
@@ -529,6 +529,7 @@ def _warehouse_stock_for_payload(db: Session, payload: WarehouseItemPayload) -> 
         row.storage_section = _clean(payload.storageSection) or row.storage_section
         row.pack_name = _clean(payload.packName) or row.pack_name
         row.specifications = _clean(payload.specifications) or row.specifications
+        row.notes = _clean(payload.notes) or row.notes
         row.unit_name = _clean(payload.unitName) or row.unit_name
         row.usage_location = _clean(payload.usageLocation) or row.usage_location
         row.image_data = _clean(payload.imageData) or row.image_data
@@ -576,6 +577,7 @@ def _apply_warehouse_payload(db: Session, row: WarehouseItem, payload: Warehouse
     row.storage_section = _clean(payload.storageSection)
     row.pack_name = _clean(payload.packName)
     row.specifications = _clean(payload.specifications)
+    row.notes = _clean(payload.notes)
     row.supplier = _clean(payload.supplier)
     row.unit_name = _clean(payload.unitName)
     row.usage_location = _clean(payload.usageLocation)
