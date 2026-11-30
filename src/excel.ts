@@ -104,6 +104,7 @@ export function parseExcelRows(rows: Record<string, unknown>[]): ExcelParseResul
       supplier: stringValue('nha cung cap', 'don vi bao hanh', 'supplier', 'vendor'),
       labelCode: unifiedCode,
       category: stringValue('phan loai', 'category', 'loai thiet bi', 'loai'),
+      categoryGroup: stringValue('danh muc', 'nhom danh muc', 'category group'),
       sourceData,
     };
     if (!asset.name) missingNames.push(index + 1);
