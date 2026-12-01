@@ -17,7 +17,7 @@ export type WarrantyOverviewCase = WarrantyCase & {
 };
 
 export type WarehouseItem = {
-  id: string; name: string; category: string; model: string; supplier: string;
+  id: string; name: string; category: string; categoryGroup?: string; model: string; supplier: string;
   cabinetName: string; floorName: string; storageSection: string; packName: string;
   specifications: string; notes: string; unitName: string; usageLocation: string; imageData: string;
   quantity: number; value: number | string;

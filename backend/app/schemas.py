@@ -68,6 +68,7 @@ class AssetBulkCreateRequest(AssetPayload):
 class WarehouseItemPayload(BaseModel):
     name: str = Field(min_length=1, max_length=300)
     category: str | None = Field(default=None, max_length=120)
+    categoryGroup: str | None = Field(default=None, max_length=120)
     model: str | None = Field(default=None, max_length=200)
     cabinetName: str | None = Field(default=None, max_length=120)
     floorName: str | None = Field(default=None, max_length=120)

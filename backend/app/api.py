@@ -556,9 +556,9 @@ def create_assets_bulk(payload: AssetBulkCreateRequest, _admin: str = Depends(re
     ]
 
 
-def _serialize_warehouse(row: WarehouseItem, category: str | None, include_image: bool = False) -> dict:
+def _serialize_warehouse(row: WarehouseItem, category: str | None, category_group: str | None, include_image: bool = False) -> dict:
     return {
-        "id": str(row.id), "name": row.asset_name, "category": category or "",
+        "id": str(row.id), "name": row.asset_name, "category": category or "", "categoryGroup": category_group or "",
         "model": row.model or "", "supplier": row.supplier or "",
         "cabinetName": row.cabinet_name or "", "floorName": row.floor_name or "",
         "storageSection": row.storage_section or "", "packName": row.pack_name or "",
@@ -571,6 +571,13 @@ def _serialize_warehouse(row: WarehouseItem, category: str | None, include_image
 
 def _warehouse_stock_for_payload(db: Session, payload: WarehouseItemPayload) -> WarehouseItem:
     category = _get_or_create_name(db, AssetCategory, payload.category)
+    category_group = _clean(payload.categoryGroup)
+    if category_group and not category:
+        raise HTTPException(status_code=422, detail="Cần chọn phân loại khi đã chọn danh mục")
+    if category and category_group:
+        if category.category_group and category.category_group != category_group:
+            raise HTTPException(status_code=422, detail="Phân loại không thuộc danh mục đã chọn")
+        category.category_group = category_group
     model = _clean(payload.model)
     row = db.scalar(select(WarehouseItem).where(
         func.lower(WarehouseItem.asset_name) == payload.name.strip().lower(),
@@ -606,7 +613,7 @@ def _warehouse_stock_for_payload(db: Session, payload: WarehouseItemPayload) -> 
 
 
 def _warehouse_query(db: Session):
-    return select(WarehouseItem, AssetCategory.name).outerjoin(
+    return select(WarehouseItem, AssetCategory.name, AssetCategory.category_group).outerjoin(
         AssetCategory, WarehouseItem.category_id == AssetCategory.id
     )
 
@@ -627,6 +634,13 @@ def get_warehouse_item(item_id: uuid.UUID, _admin: str = Depends(require_admin),
 def _apply_warehouse_payload(db: Session, row: WarehouseItem, payload: WarehouseItemPayload) -> None:
     row.asset_name = payload.name.strip()
     category = _get_or_create_name(db, AssetCategory, payload.category)
+    category_group = _clean(payload.categoryGroup)
+    if category_group and not category:
+        raise HTTPException(status_code=422, detail="Cần chọn phân loại khi đã chọn danh mục")
+    if category and category_group:
+        if category.category_group and category.category_group != category_group:
+            raise HTTPException(status_code=422, detail="Phân loại không thuộc danh mục đã chọn")
+        category.category_group = category_group
     row.category_id = category.id if category else None
     row.model = _clean(payload.model)
     row.cabinet_name = _clean(payload.cabinetName)
@@ -702,6 +716,7 @@ def issue_warehouse_stock(item_id: uuid.UUID, payload: WarehouseIssueRequest, _a
         id=uuid.uuid4(), warehouse_item_id=row.id, item_name=row.asset_name,
         item_details={
             "category": db.get(AssetCategory, row.category_id).name if row.category_id else "",
+            "categoryGroup": db.get(AssetCategory, row.category_id).category_group if row.category_id else "",
             "model": row.model or "", "cabinetName": row.cabinet_name or "",
             "floorName": row.floor_name or "", "storageSection": row.storage_section or "",
             "packName": row.pack_name or "", "specifications": row.specifications or "",
@@ -740,12 +755,15 @@ def list_warehouse_issues(include_images: bool = False, _admin: str = Depends(re
     result = []
     for row in rows:
         payload = _serialize_warehouse_issue(row)
+        details = dict(payload["itemDetails"])
+        if not details.get("categoryGroup") and details.get("category"):
+            category = db.scalar(select(AssetCategory).where(AssetCategory.name == details["category"]))
+            details["categoryGroup"] = category.category_group if category else ""
         if include_images:
-            details = dict(payload["itemDetails"])
             if not details.get("imageData") and row.warehouse_item_id:
                 item = db.get(WarehouseItem, row.warehouse_item_id)
                 details["imageData"] = item.image_data if item else ""
-            payload["itemDetails"] = details
+        payload["itemDetails"] = details
         result.append(payload)
     return result
 

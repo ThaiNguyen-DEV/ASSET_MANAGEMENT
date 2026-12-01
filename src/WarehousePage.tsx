@@ -9,10 +9,10 @@ import { exportStyledReport, extractEmbeddedImages, normalizeExcelImage } from '
 
 type Props = { catalogs: Catalogs; refreshAssets?: () => Promise<void>; notify: (message: string) => void };
 type ItemForm = Omit<WarehouseItem, 'id'>;
-const emptyForm = (): ItemForm => ({ name: '', category: '', model: '', supplier: '', cabinetName: '', floorName: '', storageSection: '', packName: '', specifications: '', notes: '', unitName: 'Cái', usageLocation: '', imageData: '', quantity: 1, value: '' });
+const emptyForm = (): ItemForm => ({ name: '', category: '', categoryGroup: '', model: '', supplier: '', cabinetName: '', floorName: '', storageSection: '', packName: '', specifications: '', notes: '', unitName: 'Cái', usageLocation: '', imageData: '', quantity: 1, value: '' });
 const defaultIssue = () => ({ count: 1, recipientName: '', department: '', location: '', inUseDate: '' });
 const warehouseColumns = [
-  ['Tên hàng', 'name'], ['Phân loại', 'category'], ['Tủ nào', 'cabinetName'], ['Tầng nào', 'floorName'],
+  ['Tên hàng', 'name'], ['Danh mục', 'categoryGroup'], ['Phân loại', 'category'], ['Tủ nào', 'cabinetName'], ['Tầng nào', 'floorName'],
   ['Ngăn lưu trữ nào', 'storageSection'], ['Pack nào', 'packName'], ['Thông số', 'specifications'], ['Ghi chú', 'notes'],
   ['Nhà cung cấp', 'supplier'], ['Số lượng', 'quantity'], ['Đơn vị tính', 'unitName'],
   ['Vị trí sử dụng', 'usageLocation'], ['Đơn giá (VND)', 'value'], ['Hình ảnh', 'imageData'],
@@ -21,7 +21,7 @@ const warehouseColumns = [
 const normalizeHeader = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]/g, '');
 function parseWarehouseRows(rows: Record<string, unknown>[]): Omit<WarehouseItem, 'id'>[] {
   const aliases: Record<string, string[]> = {
-    name: ['tenhang','tenthietbi','tenmat hang','name'], category: ['phanloai','category'], cabinetName: ['tunao','tu','cabinet'],
+    name: ['tenhang','tenthietbi','tenmathang','name'], categoryGroup: ['danhmuc','categorygroup','nhomdanhmuc'], category: ['phanloai','category'], cabinetName: ['tunao','tu','cabinet'],
     floorName: ['tangnao','tang','floor'], storageSection: ['nganluutrunao','nganluutru','ngan','section'],
     packName: ['packnao','pack'], specifications: ['thongso','specifications'], notes: ['ghichu','notes','note'], supplier: ['nhacungcap','supplier'],
     quantity: ['soluong','quantity'], unitName: ['donvitinh','unit'], usageLocation: ['vitrisudung','usageLocation'],
@@ -42,7 +42,7 @@ function parseWarehouseRows(rows: Record<string, unknown>[]): Omit<WarehouseItem
     const text = (field: string) => String(get(field) ?? '').trim();
     const specifications = text('specifications');
     const imageData = text('imageData');
-    return [{ name, category: text('category'), cabinetName: text('cabinetName'), floorName: text('floorName'), storageSection: text('storageSection'), packName: text('packName'), specifications, notes: text('notes'), model: specifications.slice(0, 200), supplier: text('supplier'), quantity, unitName: text('unitName') || 'Cái', usageLocation: text('usageLocation'), value, imageData: imageData.startsWith('data:image/') ? imageData : '' }];
+    return [{ name, category: text('category'), categoryGroup: text('categoryGroup'), cabinetName: text('cabinetName'), floorName: text('floorName'), storageSection: text('storageSection'), packName: text('packName'), specifications, notes: text('notes'), model: specifications.slice(0, 200), supplier: text('supplier'), quantity, unitName: text('unitName') || 'Cái', usageLocation: text('usageLocation'), value, imageData: imageData.startsWith('data:image/') ? imageData : '' }];
   });
 }
 
@@ -72,10 +72,10 @@ export default function WarehousePage({ catalogs, notify }: Props) {
   const refreshIssues = async () => setIssues(await apiService.listWarehouseIssues());
   useEffect(() => { Promise.all([refresh(), refreshIssues()]).catch(error => notify('Không tải được kho: ' + (error as Error).message)).finally(() => setLoading(false)); }, []);
 
-  const categoryGroupForItem = (item: WarehouseItem) => Object.entries(catalogs.categoryOptions || {}).find(([, options]) => options.includes(item.category))?.[0] || '';
+  const categoryGroupForItem = (item: WarehouseItem) => item.categoryGroup || Object.entries(catalogs.categoryOptions || {}).find(([, options]) => options.includes(item.category))?.[0] || '';
   const availableCategories = [...new Set([...(categoryGroupFilter ? catalogs.categoryOptions?.[categoryGroupFilter] || [] : catalogs.categories), ...items.filter(item => !categoryGroupFilter || categoryGroupForItem(item) === categoryGroupFilter).map(item => item.category)].filter(Boolean))];
   const availableCategoryGroups = [...new Set([...catalogs.categoryGroups, ...items.map(categoryGroupForItem)].filter(Boolean))];
-  const visible = items.filter(item => (!categoryGroupFilter || categoryGroupForItem(item) === categoryGroupFilter) && (!categoryFilter || item.category === categoryFilter) && [item.name, item.category, item.model, item.specifications, item.supplier, item.cabinetName, item.floorName, item.storageSection, item.packName]
+  const visible = items.filter(item => (!categoryGroupFilter || categoryGroupForItem(item) === categoryGroupFilter) && (!categoryFilter || item.category === categoryFilter) && [item.name, item.categoryGroup || '', item.category, item.model, item.specifications, item.supplier, item.cabinetName, item.floorName, item.storageSection, item.packName]
     .some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const pageCount = Math.max(1, Math.ceil(visible.length / 20));
   const currentPage = Math.min(page, pageCount);
@@ -116,7 +116,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
       fileName: 'caro-kho-thiet-bi.xlsx', sheetName: 'Kho thiết bị', title: 'DANH SÁCH THIẾT BỊ TRONG KHO',
       subtitle: `Tổng mặt hàng: ${items.length} · Tổng số lượng: ${totalUnits}`,
       columns: warehouseColumns.map(([label]) => label),
-      widths: [34, 22, 16, 24, 18, 18, 42, 36, 30, 15, 16, 30, 20, 24],
+      widths: [34, 34, 22, 16, 24, 18, 18, 42, 36, 30, 15, 16, 30, 20, 24],
       rows: detailedItems.map(item => warehouseColumns.map(([, key]) => key === 'imageData' ? '' : item[key] ?? '')),
       imageColumnIndex: warehouseColumns.length - 1,
       images: images.filter(image => image.data),
@@ -280,7 +280,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
     {detailItem && <div className="overlay" onClick={event => event.target === event.currentTarget && setDetailItem(null)}><section className="modal warehouse-detail-modal">
       <div className="sectionhead"><div><h2>Chi tiết mặt hàng kho</h2><p>{detailItem.name}</p></div><button type="button" className="plain" aria-label="Đóng" onClick={() => setDetailItem(null)}><X /></button></div>
       {detailLoading ? <p>Đang tải thông tin đầy đủ...</p> : <div className="warehouse-detail-grid">{[
-        ['Tên hàng', detailItem.name], ['Phân loại', detailItem.category], ['Tủ nào', detailItem.cabinetName],
+        ['Tên hàng', detailItem.name], ['Danh mục', categoryGroupForItem(detailItem)], ['Phân loại', detailItem.category], ['Tủ nào', detailItem.cabinetName],
         ['Tầng nào', detailItem.floorName], ['Ngăn lưu trữ nào', detailItem.storageSection], ['Pack nào', detailItem.packName],
         ['Thông số', detailItem.specifications], ['Nhà cung cấp', detailItem.supplier], ['Số lượng', `${detailItem.quantity} ${detailItem.unitName || 'cái'}`],
         ['Ghi chú', detailItem.notes],
@@ -295,8 +295,12 @@ export default function WarehousePage({ catalogs, notify }: Props) {
 }
 
 function WarehouseFields({ form, setForm, catalogs, editing = false, handleImage }: { form: ItemForm; setForm: (value: ItemForm) => void; catalogs: Catalogs; editing?: boolean; handleImage: (file?: File) => void }) {
+  const categories = form.categoryGroup
+    ? catalogs.categoryOptions?.[form.categoryGroup] || []
+    : catalogs.categories;
   return <div className="formgrid"><label>Tên hàng<input required value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
-    <label>Phân loại<select value={form.category} onChange={event => setForm({ ...form, category: event.target.value })}><option value="">Chọn phân loại</option>{catalogs.categories.map(name => <option key={name}>{name}</option>)}</select></label>
+    <label>Danh mục<select value={form.categoryGroup || ''} onChange={event => setForm({ ...form, categoryGroup: event.target.value, category: '' })}><option value="">Chọn danh mục</option>{catalogs.categoryGroups.map(name => <option key={name}>{name}</option>)}</select></label>
+    <label>Phân loại<select required={!!form.categoryGroup} value={form.category} onChange={event => setForm({ ...form, category: event.target.value })}><option value="">Chọn phân loại</option>{categories.map(name => <option key={name}>{name}</option>)}</select></label>
     <label>Tủ nào<input value={form.cabinetName} onChange={event => setForm({ ...form, cabinetName: event.target.value })} /></label>
     <label>Tầng nào<input value={form.floorName} onChange={event => setForm({ ...form, floorName: event.target.value })} /></label>
     <label>Ngăn lưu trữ nào<input value={form.storageSection} onChange={event => setForm({ ...form, storageSection: event.target.value })} /></label>
