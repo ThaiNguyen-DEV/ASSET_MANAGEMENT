@@ -54,6 +54,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [categoryGroupFilter, setCategoryGroupFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<ItemForm>(emptyForm());
@@ -71,7 +72,10 @@ export default function WarehousePage({ catalogs, notify }: Props) {
   const refreshIssues = async () => setIssues(await apiService.listWarehouseIssues());
   useEffect(() => { Promise.all([refresh(), refreshIssues()]).catch(error => notify('Không tải được kho: ' + (error as Error).message)).finally(() => setLoading(false)); }, []);
 
-  const visible = items.filter(item => (!categoryFilter || item.category === categoryFilter) && [item.name, item.category, item.model, item.specifications, item.supplier, item.cabinetName, item.floorName, item.storageSection, item.packName]
+  const categoryGroupForItem = (item: WarehouseItem) => Object.entries(catalogs.categoryOptions || {}).find(([, options]) => options.includes(item.category))?.[0] || '';
+  const availableCategories = [...new Set([...(categoryGroupFilter ? catalogs.categoryOptions?.[categoryGroupFilter] || [] : catalogs.categories), ...items.filter(item => !categoryGroupFilter || categoryGroupForItem(item) === categoryGroupFilter).map(item => item.category)].filter(Boolean))];
+  const availableCategoryGroups = [...new Set([...catalogs.categoryGroups, ...items.map(categoryGroupForItem)].filter(Boolean))];
+  const visible = items.filter(item => (!categoryGroupFilter || categoryGroupForItem(item) === categoryGroupFilter) && (!categoryFilter || item.category === categoryFilter) && [item.name, item.category, item.model, item.specifications, item.supplier, item.cabinetName, item.floorName, item.storageSection, item.packName]
     .some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const pageCount = Math.max(1, Math.ceil(visible.length / 20));
   const currentPage = Math.min(page, pageCount);
@@ -233,7 +237,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
       <button type="button" className="card stat warehouse-history-stat" onClick={() => navigate('/warehouse/history')}><div className="staticon"><Download /></div><small>Lịch sử xuất kho</small><strong>{issues.length}</strong><span>Bấm để xem các lượt xuất →</span></button>
     </div>
     <section className="card warehouse-card">
-      <div className="filters warehouse-filters"><Search /><input placeholder="Tìm tên hàng, phân loại, model, vị trí..." value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /><select aria-label="Lọc theo phân loại" value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setPage(1); }}><option value="">Tất cả phân loại</option>{catalogs.categories.map(name => <option key={name} value={name}>{name}</option>)}</select><span>{visible.length} mặt hàng · {visible.reduce((sum, item) => sum + item.quantity, 0)} thiết bị</span></div>
+      <div className="filters warehouse-filters"><Search /><input placeholder="Tìm tên hàng, phân loại, model, vị trí..." value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /><select aria-label="Lọc theo danh mục" value={categoryGroupFilter} onChange={event => { setCategoryGroupFilter(event.target.value); setCategoryFilter(''); setPage(1); }}><option value="">Tất cả danh mục</option>{availableCategoryGroups.map(name => <option key={name} value={name}>{name}</option>)}</select><select aria-label="Lọc theo phân loại" value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setPage(1); }}><option value="">{categoryGroupFilter ? 'Tất cả phân loại trong danh mục' : 'Tất cả phân loại'}</option>{availableCategories.map(name => <option key={name} value={name}>{name}</option>)}</select><span>{visible.length} mặt hàng · {visible.reduce((sum, item) => sum + item.quantity, 0)} thiết bị</span></div>
       <div className="table-scroll"><table className="asset-table warehouse-table"><thead><tr>{['TÊN THIẾT BỊ','TỦ','TẦNG','NGĂN LƯU TRỮ','PACK','SỐ LƯỢNG','THAO TÁC'].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{pageItems.map(item => <tr key={item.id}><td><button className="warehouse-name-link" onClick={() => void openDetail(item)}>{item.name}</button></td><td>{item.cabinetName || '—'}</td><td>{item.floorName || '—'}</td><td>{item.storageSection || '—'}</td><td>{item.packName || '—'}</td><td><b className="warehouse-quantity">{item.quantity} {item.unitName || 'cái'}</b></td><td><div className="warehouse-actions"><button className="outline" disabled={!item.quantity} onClick={() => { setIssueItem(item); setIssue({ ...defaultIssue(), location: catalogs.locations.includes(item.usageLocation) ? item.usageLocation : '' }); }}><Truck size={15} />Xuất kho</button><button className="plain" aria-label="Xem chi tiết mặt hàng" onClick={() => void openDetail(item)}><Eye size={16} /></button><button className="plain" aria-label="Sửa mặt hàng" onClick={() => openEdit(item)}><Edit2 size={16} /></button><button className="plain" aria-label="Xóa mặt hàng" title="Xóa mặt hàng và số lượng tồn" onClick={() => setDeleteItem(item)}><Trash2 size={16} /></button></div></td></tr>)}
           {!loading && !visible.length && <tr><td colSpan={7} className="empty">{items.length ? 'Không tìm thấy mặt hàng phù hợp.' : 'Kho chưa có thiết bị. Bấm Nhập kho để thêm.'}</td></tr>}
