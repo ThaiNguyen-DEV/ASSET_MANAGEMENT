@@ -2015,6 +2015,7 @@ footer {
 /* Warehouse stock management */
 .warehouse-card { overflow: hidden; }
 .warehouse-filters { margin-bottom: 12px; }
+.warehouse-filters select { min-width: 170px; max-width: 250px; }
 .warehouse-stats { margin-bottom: 18px; }
 .warehouse-quantity { display: inline-flex; min-width: 38px; justify-content: center; padding: 5px 10px; border-radius: 999px; color: #247344; background: #e4f4e9; }
 .warehouse-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -2049,6 +2050,17 @@ footer {
 .warehouse-name-link:hover { text-decoration: underline; }
 .warehouse-detail-modal { width: min(900px, 100%); }
 .warehouse-detail-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
+.warehouse-item-history { margin-top: 20px; padding-top: 18px; border-top: 1px solid #edf0ed; }
+.warehouse-item-history .sectionhead { padding-bottom: 10px; }
+.asset-table.warehouse-item-history-table { width: 100%; min-width: 850px; table-layout: fixed; }
+.asset-table.warehouse-item-history-table th,
+.asset-table.warehouse-item-history-table td { box-sizing: border-box; padding: 11px 12px; line-height: 1.45; vertical-align: middle; white-space: normal; overflow-wrap: anywhere; }
+.asset-table.warehouse-item-history-table th:nth-child(1), .asset-table.warehouse-item-history-table td:nth-child(1) { width: 22%; }
+.asset-table.warehouse-item-history-table th:nth-child(2), .asset-table.warehouse-item-history-table td:nth-child(2) { width: 13%; }
+.asset-table.warehouse-item-history-table th:nth-child(3), .asset-table.warehouse-item-history-table td:nth-child(3) { width: 20%; }
+.asset-table.warehouse-item-history-table th:nth-child(4), .asset-table.warehouse-item-history-table td:nth-child(4) { width: 14%; }
+.asset-table.warehouse-item-history-table th:nth-child(5), .asset-table.warehouse-item-history-table td:nth-child(5) { width: 15%; }
+.asset-table.warehouse-item-history-table th:nth-child(6), .asset-table.warehouse-item-history-table td:nth-child(6) { width: 16%; }
 .warehouse-detail-grid > div { min-width: 0; padding: 13px 0; border-bottom: 1px solid #edf0ed; display: flex; flex-direction: column; gap: 6px; }
 .warehouse-detail-grid small { color: #849189; }
 .warehouse-detail-grid b { overflow-wrap: anywhere; color: #273b31; }

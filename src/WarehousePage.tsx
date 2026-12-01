@@ -54,6 +54,8 @@ export default function WarehousePage({ catalogs, notify }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState<ItemForm>(emptyForm());
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<WarehouseItem | null>(null);
@@ -69,8 +71,12 @@ export default function WarehousePage({ catalogs, notify }: Props) {
   const refreshIssues = async () => setIssues(await apiService.listWarehouseIssues());
   useEffect(() => { Promise.all([refresh(), refreshIssues()]).catch(error => notify('Không tải được kho: ' + (error as Error).message)).finally(() => setLoading(false)); }, []);
 
-  const visible = items.filter(item => [item.name, item.category, item.specifications, item.supplier, item.cabinetName, item.floorName, item.storageSection, item.packName]
+  const visible = items.filter(item => (!categoryFilter || item.category === categoryFilter) && [item.name, item.category, item.model, item.specifications, item.supplier, item.cabinetName, item.floorName, item.storageSection, item.packName]
     .some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const pageCount = Math.max(1, Math.ceil(visible.length / 20));
+  const currentPage = Math.min(page, pageCount);
+  const pageItems = visible.slice((currentPage - 1) * 20, currentPage * 20);
+  const detailIssues = detailItem ? issues.filter(entry => entry.warehouseItemId === detailItem.id) : [];
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
 
   const submitStock = async (event: FormEvent) => {
@@ -193,12 +199,13 @@ export default function WarehousePage({ catalogs, notify }: Props) {
       <button type="button" className="card stat warehouse-history-stat" onClick={() => navigate('/warehouse/history')}><div className="staticon"><Download /></div><small>Lịch sử xuất kho</small><strong>{issues.length}</strong><span>Bấm để xem các lượt xuất →</span></button>
     </div>
     <section className="card warehouse-card">
-      <div className="filters warehouse-filters"><Search /><input placeholder="Tìm tên thiết bị, phân loại, model..." value={query} onChange={event => setQuery(event.target.value)} /><span>{visible.length} mặt hàng · {totalUnits} thiết bị</span></div>
+      <div className="filters warehouse-filters"><Search /><input placeholder="Tìm tên hàng, phân loại, model, vị trí..." value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /><select aria-label="Lọc theo phân loại" value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setPage(1); }}><option value="">Tất cả phân loại</option>{catalogs.categories.map(name => <option key={name} value={name}>{name}</option>)}</select><span>{visible.length} mặt hàng · {visible.reduce((sum, item) => sum + item.quantity, 0)} thiết bị</span></div>
       <div className="table-scroll"><table className="asset-table warehouse-table"><thead><tr>{['TÊN THIẾT BỊ','TỦ','TẦNG','NGĂN LƯU TRỮ','PACK','SỐ LƯỢNG','THAO TÁC'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-        <tbody>{visible.map(item => <tr key={item.id}><td><button className="warehouse-name-link" onClick={() => void openDetail(item)}>{item.name}</button></td><td>{item.cabinetName || '—'}</td><td>{item.floorName || '—'}</td><td>{item.storageSection || '—'}</td><td>{item.packName || '—'}</td><td><b className="warehouse-quantity">{item.quantity} {item.unitName || 'cái'}</b></td><td><div className="warehouse-actions"><button className="outline" disabled={!item.quantity} onClick={() => { setIssueItem(item); setIssue({ ...defaultIssue(), location: catalogs.locations.includes(item.usageLocation) ? item.usageLocation : '' }); }}><Truck size={15} />Xuất kho</button><button className="plain" aria-label="Xem chi tiết mặt hàng" onClick={() => void openDetail(item)}><Eye size={16} /></button><button className="plain" aria-label="Sửa mặt hàng" onClick={() => openEdit(item)}><Edit2 size={16} /></button><button className="plain" aria-label="Xóa mặt hàng" title="Xóa mặt hàng và số lượng tồn" onClick={() => setDeleteItem(item)}><Trash2 size={16} /></button></div></td></tr>)}
+        <tbody>{pageItems.map(item => <tr key={item.id}><td><button className="warehouse-name-link" onClick={() => void openDetail(item)}>{item.name}</button></td><td>{item.cabinetName || '—'}</td><td>{item.floorName || '—'}</td><td>{item.storageSection || '—'}</td><td>{item.packName || '—'}</td><td><b className="warehouse-quantity">{item.quantity} {item.unitName || 'cái'}</b></td><td><div className="warehouse-actions"><button className="outline" disabled={!item.quantity} onClick={() => { setIssueItem(item); setIssue({ ...defaultIssue(), location: catalogs.locations.includes(item.usageLocation) ? item.usageLocation : '' }); }}><Truck size={15} />Xuất kho</button><button className="plain" aria-label="Xem chi tiết mặt hàng" onClick={() => void openDetail(item)}><Eye size={16} /></button><button className="plain" aria-label="Sửa mặt hàng" onClick={() => openEdit(item)}><Edit2 size={16} /></button><button className="plain" aria-label="Xóa mặt hàng" title="Xóa mặt hàng và số lượng tồn" onClick={() => setDeleteItem(item)}><Trash2 size={16} /></button></div></td></tr>)}
           {!loading && !visible.length && <tr><td colSpan={7} className="empty">{items.length ? 'Không tìm thấy mặt hàng phù hợp.' : 'Kho chưa có thiết bị. Bấm Nhập kho để thêm.'}</td></tr>}
           {loading && <tr><td colSpan={7} className="empty">Đang tải kho...</td></tr>}
         </tbody></table></div>
+      {visible.length > 20 && <div className="pagination"><span className="pagination-info">Hiển thị <b>{(currentPage - 1) * 20 + 1}–{Math.min(currentPage * 20, visible.length)}</b> trong <b>{visible.length}</b> mặt hàng</span><div className="pagination-controls"><button className="page-button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>‹ Trước</button><span className="page-indicator">Trang <b>{currentPage}</b> / {pageCount}</span><button className="page-button" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Sau ›</button></div></div>}
     </section>
 
     {editing && <div className="overlay" onClick={event => event.target === event.currentTarget && setEditing(null)}><form className="modal warehouse-modal" onSubmit={submitStock}>
@@ -242,6 +249,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
         ['Đơn vị tính', detailItem.unitName], ['Vị trí sử dụng', detailItem.usageLocation],
       ].map(([label, value]) => <div key={label}><small>{label}</small><b>{value || '—'}</b></div>)}
       {detailItem.imageData && <div className="warehouse-detail-image"><small>Hình ảnh</small><button type="button" className="warehouse-image-open" onClick={() => setImagePreview(detailItem.imageData)} aria-label="Mở ảnh kích thước lớn"><img src={detailItem.imageData} alt={detailItem.name} /><span>Bấm để xem ảnh lớn</span></button></div>}</div>}
+      {!detailLoading && <section className="warehouse-item-history"><div className="sectionhead"><div><h3>Lịch sử xuất kho mặt hàng</h3><p>{detailIssues.length} lần xuất kho</p></div></div><div className="table-scroll"><table className="asset-table warehouse-item-history-table"><thead><tr>{['NGÀY XUẤT','SỐ LƯỢNG','NGƯỜI NHẬN','BỘ PHẬN','VỊ TRÍ','NGÀY SỬ DỤNG'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{detailIssues.map(entry => <tr key={entry.id}><td>{entry.issuedAt ? new Date(entry.issuedAt).toLocaleString('vi-VN') : '—'}</td><td>{entry.quantity} {entry.unitName || 'cái'}</td><td>{entry.recipientName || '—'}</td><td>{entry.department || '—'}</td><td>{entry.location || '—'}</td><td>{entry.inUseDate ? new Date(`${entry.inUseDate}T00:00:00`).toLocaleDateString('vi-VN') : '—'}</td></tr>)}{!detailIssues.length && <tr><td className="empty" colSpan={6}>Mặt hàng chưa có lượt xuất kho nào.</td></tr>}</tbody></table></div></section>}
       <div className="modalfoot"><button className="outline" onClick={() => setDetailItem(null)}>Đóng</button><button className="primary" disabled={detailLoading} onClick={() => { setDetailItem(null); openEdit(detailItem); }}>Chỉnh sửa</button></div>
     </section></div>}
     {imagePreview && <div className="overlay warehouse-image-lightbox" role="presentation" onClick={() => setImagePreview('')}><div className="warehouse-image-lightbox-content" role="dialog" aria-modal="true" aria-label="Ảnh mặt hàng" onClick={event => event.stopPropagation()}><button type="button" className="plain warehouse-image-lightbox-close" aria-label="Đóng ảnh" onClick={() => setImagePreview('')}><X /></button><img src={imagePreview} alt={detailItem?.name || 'Ảnh thiết bị trong kho'} /></div></div>}
