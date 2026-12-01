@@ -201,7 +201,8 @@ function xmlAttribute(element: Element, name: string): string {
 function toDataUri(bytes: Uint8Array, extension: string): string {
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  const mime = extension.toLowerCase() === 'jpg' || extension.toLowerCase() === 'jpeg' ? 'image/jpeg' : extension.toLowerCase() === 'gif' ? 'image/gif' : extension.toLowerCase() === 'bmp' ? 'image/bmp' : 'image/png';
+  const normalizedExtension = extension.toLowerCase();
+  const mime = normalizedExtension === 'jpg' || normalizedExtension === 'jpeg' ? 'image/jpeg' : normalizedExtension === 'gif' ? 'image/gif' : normalizedExtension === 'bmp' ? 'image/bmp' : normalizedExtension === 'webp' ? 'image/webp' : normalizedExtension === 'tif' || normalizedExtension === 'tiff' ? 'image/tiff' : normalizedExtension === 'ico' ? 'image/x-icon' : 'image/png';
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
@@ -215,34 +216,145 @@ export function extractEmbeddedImages(bytes: ArrayBuffer): Map<string, string> {
   };
   const sheet = getXml('xl/worksheets/sheet1.xml');
   const sheetRels = getXml('xl/worksheets/_rels/sheet1.xml.rels');
-  if (!sheet || !sheetRels) return new Map();
-  const sheetDoc = new DOMParser().parseFromString(sheet, 'application/xml');
-  const drawingRef = sheetDoc.getElementsByTagNameNS('*', 'drawing').item(0);
-  if (!drawingRef) return new Map();
-  const drawingId = xmlAttribute(drawingRef, 'r:id');
-  const relDoc = new DOMParser().parseFromString(sheetRels, 'application/xml');
-  const drawingRel = [...relDoc.getElementsByTagNameNS('*', 'Relationship')].find(rel => rel.getAttribute('Id') === drawingId);
-  if (!drawingRel) return new Map();
-  const drawingPath = resolvePath('xl/worksheets/sheet1.xml', drawingRel.getAttribute('Target') || '');
-  const drawingXml = getXml(drawingPath);
-  const drawingDoc = new DOMParser().parseFromString(drawingXml, 'application/xml');
-  const drawingRelsPath = resolvePath(drawingPath, `_rels/${drawingPath.split('/').pop()}.rels`);
-  const drawingRelsDoc = new DOMParser().parseFromString(getXml(drawingRelsPath), 'application/xml');
-  const drawingRelations = [...drawingRelsDoc.getElementsByTagNameNS('*', 'Relationship')];
   const result = new Map<string, string>();
-  for (const anchor of [...drawingDoc.getElementsByTagNameNS('*', 'oneCellAnchor'), ...drawingDoc.getElementsByTagNameNS('*', 'twoCellAnchor')]) {
-    const from = anchor.getElementsByTagNameNS('*', 'from').item(0);
-    const row = Number(from?.getElementsByTagNameNS('*', 'row').item(0)?.textContent || -1);
-    const column = Number(from?.getElementsByTagNameNS('*', 'col').item(0)?.textContent || -1);
-    const blip = anchor.getElementsByTagNameNS('*', 'blip').item(0);
-    const imageId = blip ? xmlAttribute(blip, 'r:embed') : '';
-    const relation = drawingRelations.find(rel => rel.getAttribute('Id') === imageId);
-    if (row < 0 || column < 0 || !relation) continue;
-    const imagePath = resolvePath(drawingPath, relation.getAttribute('Target') || '');
-    const entry = CFB.find(archive, `Root Entry/${imagePath}`);
-    if (!entry) continue;
-    const extension = imagePath.split('.').pop() || 'png';
-    result.set(`${row}:${column}`, toDataUri(new Uint8Array(entry.content), extension));
+  if (sheet && sheetRels) {
+    const sheetDoc = new DOMParser().parseFromString(sheet, 'application/xml');
+    const drawingRef = sheetDoc.getElementsByTagNameNS('*', 'drawing').item(0);
+    const drawingId = drawingRef ? xmlAttribute(drawingRef, 'r:id') : '';
+    const relDoc = new DOMParser().parseFromString(sheetRels, 'application/xml');
+    const drawingRel = [...relDoc.getElementsByTagNameNS('*', 'Relationship')].find(rel => rel.getAttribute('Id') === drawingId);
+    if (drawingRel) {
+      const drawingPath = resolvePath('xl/worksheets/sheet1.xml', drawingRel.getAttribute('Target') || '');
+      const drawingDoc = new DOMParser().parseFromString(getXml(drawingPath), 'application/xml');
+      const drawingRelsPath = resolvePath(drawingPath, `_rels/${drawingPath.split('/').pop()}.rels`);
+      const drawingRelsDoc = new DOMParser().parseFromString(getXml(drawingRelsPath), 'application/xml');
+      const drawingRelations = [...drawingRelsDoc.getElementsByTagNameNS('*', 'Relationship')];
+      for (const anchor of [...drawingDoc.getElementsByTagNameNS('*', 'oneCellAnchor'), ...drawingDoc.getElementsByTagNameNS('*', 'twoCellAnchor'), ...drawingDoc.getElementsByTagNameNS('*', 'absoluteAnchor')]) {
+        const from = anchor.getElementsByTagNameNS('*', 'from').item(0);
+        const row = Number(from?.getElementsByTagNameNS('*', 'row').item(0)?.textContent || -1);
+        const column = Number(from?.getElementsByTagNameNS('*', 'col').item(0)?.textContent || -1);
+        const blip = anchor.getElementsByTagNameNS('*', 'blip').item(0);
+        const imageId = blip ? xmlAttribute(blip, 'r:embed') : '';
+        const relation = drawingRelations.find(rel => rel.getAttribute('Id') === imageId);
+        if (row < 0 || column < 0 || !relation) continue;
+        const imagePath = resolvePath(drawingPath, relation.getAttribute('Target') || '');
+        const entry = CFB.find(archive, `Root Entry/${imagePath}`);
+        if (!entry) continue;
+        const extension = imagePath.split('.').pop() || 'png';
+        result.set(`${row}:${column}`, toDataUri(new Uint8Array(entry.content), extension));
+      }
+    }
+  }
+
+  // Excel and WPS may store "picture in cell" images as named cell images
+  // referenced by a DISPIMG formula instead of a worksheet drawing anchor.
+  const cellImagesEntry = archive.FileIndex.find(file => /(?:^|\/)cellimages\.xml$/i.test(file.name));
+  if (cellImagesEntry) {
+    const cellImagesPath = cellImagesEntry.name.replace(/^Root Entry\//i, '');
+    const cellImagesXml = new TextDecoder().decode(new Uint8Array(cellImagesEntry.content));
+    const cellImagesDoc = new DOMParser().parseFromString(cellImagesXml, 'application/xml');
+    const cellImagesRelsPath = resolvePath(cellImagesPath, `_rels/${cellImagesPath.split('/').pop()}.rels`);
+    const cellImagesRelsDoc = new DOMParser().parseFromString(getXml(cellImagesRelsPath), 'application/xml');
+    const cellImageByName = new Map<string, string>();
+    for (const image of [...cellImagesDoc.getElementsByTagNameNS('*', 'cellImage')]) {
+      const properties = image.getElementsByTagNameNS('*', 'cNvPr').item(0);
+      const blip = image.getElementsByTagNameNS('*', 'blip').item(0);
+      const imageId = blip ? xmlAttribute(blip, 'r:embed') : '';
+      const relation = [...cellImagesRelsDoc.getElementsByTagNameNS('*', 'Relationship')].find(rel => rel.getAttribute('Id') === imageId);
+      const names = [properties?.getAttribute('name') || '', properties?.getAttribute('descr') || ''].filter(Boolean);
+      if (!names.length || !relation) continue;
+      const imagePath = resolvePath(cellImagesPath, relation.getAttribute('Target') || '');
+      const entry = CFB.find(archive, `Root Entry/${imagePath}`);
+      if (entry) {
+        const data = toDataUri(new Uint8Array(entry.content), imagePath.split('.').pop() || 'png');
+        names.forEach(name => cellImageByName.set(name, data));
+      }
+    }
+    if (cellImageByName.size) {
+      for (const file of archive.FileIndex.filter(candidate => /(?:^|\/)worksheets\/sheet\d+\.xml$/i.test(candidate.name))) {
+        const sheetPath = file.name.replace(/^Root Entry\//i, '');
+        const document = new DOMParser().parseFromString(new TextDecoder().decode(new Uint8Array(file.content)), 'application/xml');
+        for (const cell of [...document.getElementsByTagNameNS('*', 'c')]) {
+          const formula = cell.getElementsByTagNameNS('*', 'f').item(0)?.textContent || '';
+          const value = cell.getElementsByTagNameNS('*', 'v').item(0)?.textContent || '';
+          const ids = `${formula} ${value}`.match(/(?:DISPIMG\s*\(\s*)?["']?(ID_[A-Za-z0-9_-]+)["']?/ig) || [];
+          const id = ids.map(match => match.match(/ID_[A-Za-z0-9_-]+/i)?.[0] || '').find(candidate => cellImageByName.has(candidate));
+          const address = cell.getAttribute('r') || '';
+          const coordinate = address.match(/^([A-Z]+)(\d+)$/i);
+          if (!id || !coordinate) continue;
+          let column = 0;
+          for (const letter of coordinate[1].toUpperCase()) column = column * 26 + letter.charCodeAt(0) - 64;
+          result.set(`${Number(coordinate[2]) - 1}:${column - 1}`, cellImageByName.get(id)!);
+        }
+      }
+    }
+  }
+
+  // Microsoft 365's native "Place in Cell" feature uses value metadata and
+  // richData relationships instead of drawing anchors or DISPIMG formulas.
+  const paths = archive.FileIndex.map(file => file.name.replace(/^Root Entry\//i, ''));
+  const findPath = (pattern: RegExp) => paths.find(path => pattern.test(path));
+  const parsePath = (path: string | undefined) => path ? new DOMParser().parseFromString(getXml(path), 'application/xml') : null;
+  const metadataPath = findPath(/^xl\/metadata\.xml$/i);
+  const richDataPath = findPath(/^xl\/richData\/(?:rd)?richvalue(?:s)?\d*\.xml$/i);
+  const richRelPath = findPath(/^xl\/richData\/richvaluerel\d*\.xml$/i);
+  const metadataDoc = parsePath(metadataPath);
+  const richValueDoc = parsePath(richDataPath);
+  const richRelDoc = parsePath(richRelPath);
+  if (metadataDoc && richValueDoc && richRelDoc) {
+    const metadataTypes = [...metadataDoc.getElementsByTagNameNS('*', 'metadataType')];
+    const richTypeIndex = metadataTypes.findIndex(type => /richvalue/i.test(type.getAttribute('name') || '')) + 1;
+    const futureMetadata = [...metadataDoc.getElementsByTagNameNS('*', 'futureMetadata')].find(node => /richvalue/i.test(node.getAttribute('name') || ''));
+    const futureRecords = futureMetadata ? [...futureMetadata.getElementsByTagNameNS('*', 'bk')] : [];
+    const valueRecords = [...metadataDoc.getElementsByTagNameNS('*', 'valueMetadata')][0]?.getElementsByTagNameNS('*', 'bk');
+    const richValueRecords = [...richValueDoc.getElementsByTagNameNS('*', 'rv')];
+    const relationshipSlots = [...richRelDoc.getElementsByTagNameNS('*', 'rel')];
+    const relationshipParts = paths.filter(path => /^xl\/richData\/_rels\/richvaluerel\d*\.xml\.rels$/i.test(path));
+    const slotImages = relationshipSlots.map(slot => {
+      const id = xmlAttribute(slot, 'r:id');
+      for (const relPath of relationshipParts) {
+        const relDoc = parsePath(relPath);
+        const relation = relDoc && [...relDoc.getElementsByTagNameNS('*', 'Relationship')].find(node => node.getAttribute('Id') === id);
+        if (!relation) continue;
+        const imagePath = resolvePath('xl/richData/richValueRel.xml', relation.getAttribute('Target') || '');
+        const entry = CFB.find(archive, `Root Entry/${imagePath}`);
+        if (entry && /\.(?:png|jpe?g|gif|bmp|webp|tiff?)$/i.test(imagePath)) return toDataUri(new Uint8Array(entry.content), imagePath.split('.').pop() || 'png');
+      }
+      return '';
+    });
+    const sheetPath = findPath(/^xl\/worksheets\/sheet1\.xml$/i);
+    const sheetDoc = parsePath(sheetPath);
+    if (sheetDoc && valueRecords) {
+      for (const cell of [...sheetDoc.getElementsByTagNameNS('*', 'c')]) {
+        const vm = Number(cell.getAttribute('vm'));
+        const address = (cell.getAttribute('r') || '').match(/^([A-Z]+)(\d+)$/i);
+        if (!Number.isFinite(vm) || !address) continue;
+        let valueRecord: Element | undefined;
+        // Both zero-based and one-based vm indices exist in Excel workbooks.
+        for (const vmIndex of [vm - 1, vm]) {
+          const candidate = [...valueRecords][vmIndex];
+          if (candidate) { valueRecord = candidate; break; }
+        }
+        if (!valueRecord) continue;
+        const metadataRefs = [...valueRecord.getElementsByTagNameNS('*', 'rc')];
+        let richValueIndex = -1;
+        for (const ref of metadataRefs) {
+          if (richTypeIndex > 0 && Number(ref.getAttribute('t')) !== richTypeIndex) continue;
+          const futureIndex = Number(ref.getAttribute('v'));
+          const futureRecord = Number.isFinite(futureIndex) ? futureRecords[futureIndex] : null;
+          const richIndexText = futureRecord?.getElementsByTagNameNS('*', 'rvb').item(0)?.getAttribute('i') || ref.getAttribute('v');
+          const parsedIndex = Number(richIndexText);
+          if (Number.isFinite(parsedIndex)) { richValueIndex = parsedIndex; break; }
+        }
+        const richValue = richValueRecords[richValueIndex];
+        if (!richValue) continue;
+        const imageSlot = [...richValue.getElementsByTagNameNS('*', 'v')].map(value => Number(value.textContent)).find(index => Number.isInteger(index) && slotImages[index]);
+        if (imageSlot === undefined) continue;
+        let column = 0;
+        for (const letter of address[1].toUpperCase()) column = column * 26 + letter.charCodeAt(0) - 64;
+        result.set(`${Number(address[2]) - 1}:${column - 1}`, slotImages[imageSlot]);
+      }
+    }
   }
   return result;
 }

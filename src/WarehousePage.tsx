@@ -140,10 +140,18 @@ export default function WarehousePage({ catalogs, notify }: Props) {
       const embeddedImages = extractEmbeddedImages(bytes);
       const parsedRows = matrix.slice(headerIndex + 1).map((cells, index) => {
         const row = Object.fromEntries(headers.map((header, column) => [header, cells[column] ?? ''])) as Record<string, unknown>;
-        if (imageColumnIndex >= 0) row.imageData = embeddedImages.get(`${headerIndex + index + 1}:${imageColumnIndex}`) || String(row.imageData || '');
+        if (imageColumnIndex >= 0) {
+          const header = headers[imageColumnIndex];
+          row[header] = embeddedImages.get(`${headerIndex + index + 1}:${imageColumnIndex}`) || String(row[header] || '');
+        }
         return row;
       });
       setImportRows(parsedRows);
+      if (imageColumnIndex >= 0 && !parsedRows.some(row => Object.entries(row).some(([key, value]) => ['hinhanh','anh','image','imagedata'].includes(normalizeHeader(key)) && String(value || '').startsWith('data:image/')))) {
+        notify(file.name.toLowerCase().endsWith('.xls')
+          ? 'File .xls cũ không đọc được ảnh nhúng. Hãy mở file bằng Excel và lưu lại thành .xlsx để nhập kèm ảnh.'
+          : 'Chưa tìm thấy ảnh nhúng trong cột Hình ảnh. Hãy dùng file .xlsx và chèn ảnh vào ô hoặc đặt ảnh phủ trên ô dữ liệu.');
+      }
     } catch (error) { notify('Không đọc được file Excel: ' + (error as Error).message); }
   };
 
@@ -178,7 +186,7 @@ export default function WarehousePage({ catalogs, notify }: Props) {
     <div className="welcome"><div><small>QUẢN LÝ KHO</small><h1>Kho thiết bị</h1><p>Quản lý số lượng hàng tồn và lưu lịch sử người nhận khi xuất kho.</p></div>
       <div className="buttons"><button className="outline" onClick={() => void exportWarehouse()}><Download/>Xuất Excel</button><button className="outline" onClick={() => fileRef.current?.click()}><Upload/>Nhập Excel</button><input ref={fileRef} hidden type="file" accept=".xlsx,.xls,.csv" onChange={event => event.target.files?.[0] && void readWarehouseFile(event.target.files[0])}/><button className="primary" onClick={() => { setEditing(null); setForm(emptyForm()); setCreateOpen(true); }}><PackagePlus />Nhập kho</button></div>
     </div>
-    {importRows.length > 0 && <section className="card warehouse-import-preview"><div className="sectionhead"><div><h3>Xem trước nhập kho</h3><p>{importRows.length} dòng trong file · cột được ghép theo tên tiêu đề nên không cần cùng thứ tự.</p></div><button className="plain" onClick={() => { setImportRows([]); if (fileRef.current) fileRef.current.value = ''; }}>×</button></div><div className="table-scroll"><table className="asset-table"><thead><tr>{Object.keys(importRows[0] || {}).map(key => <th key={key}>{key}</th>)}</tr></thead><tbody>{importRows.slice(0,4).map((row,index)=><tr key={index}>{Object.keys(importRows[0] || {}).map(key=><td key={key}>{String(row[key] ?? '')}</td>)}</tr>)}</tbody></table></div><button className="primary" disabled={busy || !parseWarehouseRows(importRows).length} onClick={() => void importWarehouse()}>{busy ? 'Đang nhập…' : `Xác nhận nhập ${parseWarehouseRows(importRows).length} dòng`}</button></section>}
+    {importRows.length > 0 && <section className="card warehouse-import-preview"><div className="sectionhead"><div><h3>Xem trước nhập kho</h3><p>{importRows.length} dòng trong file · cột được ghép theo tên tiêu đề nên không cần cùng thứ tự.</p></div><button className="plain" onClick={() => { setImportRows([]); if (fileRef.current) fileRef.current.value = ''; }}>×</button></div><div className="table-scroll"><table className="asset-table"><thead><tr>{Object.keys(importRows[0] || {}).map(key => <th key={key}>{['hinhanh','anh','image','imagedata'].includes(normalizeHeader(key)) ? 'Hình ảnh' : key}</th>)}</tr></thead><tbody>{importRows.slice(0,4).map((row,index)=><tr key={index}>{Object.keys(importRows[0] || {}).map(key=>{const value = String(row[key] ?? ''); const imageColumn = ['hinhanh','anh','image','imagedata'].includes(normalizeHeader(key)); return <td key={key}>{imageColumn && value.startsWith('data:image/') ? <img className="warehouse-import-image" src={value} alt={`Ảnh ${row['Tên hàng'] || row['Tên mặt hàng'] || ''}`} /> : imageColumn ? '—' : value}</td>})}</tr>)}</tbody></table></div><button className="primary" disabled={busy || !parseWarehouseRows(importRows).length} onClick={() => void importWarehouse()}>{busy ? 'Đang nhập…' : `Xác nhận nhập ${parseWarehouseRows(importRows).length} dòng`}</button></section>}
     <div className="stats warehouse-stats">
       <div className="card stat"><div className="staticon"><Boxes /></div><small>Mặt hàng</small><strong>{items.length}</strong><span>Nhóm thiết bị trong kho</span></div>
       <div className="card stat"><div className="staticon"><PackagePlus /></div><small>Tổng số lượng</small><strong>{totalUnits}</strong><span>Thiết bị sẵn sàng xuất</span></div>
