@@ -124,11 +124,45 @@ export default function WarehousePage({ catalogs, notify }: Props) {
     const parsed = parseWarehouseRows(importRows);
     if (!parsed.length) { notify('File không có dòng nào có Tên hàng.'); return; }
     setBusy(true);
+    const validRows = importRows.flatMap((row, sourceIndex) => {
+      const [item] = parseWarehouseRows([row]);
+      return item ? [{ item, sourceIndex }] : [];
+    });
+    const batches: Array<{ items: typeof parsed; sourceIndices: number[] }> = [];
+    const maxBatchBytes = 7 * 1024 * 1024;
+    let batchItems: typeof parsed = [];
+    let batchSourceIndices: number[] = [];
+    for (const { item, sourceIndex } of validRows) {
+      const candidateItems = [...batchItems, item];
+      const requestBytes = new TextEncoder().encode(JSON.stringify({ items: candidateItems })).byteLength;
+      if (batchItems.length && requestBytes > maxBatchBytes) {
+        batches.push({ items: batchItems, sourceIndices: batchSourceIndices });
+        batchItems = [item];
+        batchSourceIndices = [sourceIndex];
+      } else {
+        batchItems = candidateItems;
+        batchSourceIndices = [...batchSourceIndices, sourceIndex];
+      }
+    }
+    if (batchItems.length) batches.push({ items: batchItems, sourceIndices: batchSourceIndices });
+    const completedSourceIndices: number[] = [];
+    let importedCount = 0;
     try {
-      const result = await apiService.importWarehouse(parsed);
+      for (const batch of batches) {
+        const result = await apiService.importWarehouse(batch.items);
+        importedCount += result.imported;
+        completedSourceIndices.push(...batch.sourceIndices);
+      }
       await refresh(); setImportRows([]); if (fileRef.current) fileRef.current.value = '';
-      notify(`Đã nhập ${result.imported} dòng kho; số lượng được cộng theo mặt hàng trùng tên, phân loại, model và thông số.`);
-    } catch (error) { notify('Không thể nhập Excel kho: ' + (error as Error).message); }
+      notify(`Đã nhập ${importedCount} dòng kho; số lượng được cộng theo mặt hàng trùng tên, phân loại, model và thông số.`);
+    } catch (error) {
+      if (importedCount > 0) {
+        const completed = new Set(completedSourceIndices);
+        setImportRows(importRows.filter((_, index) => !completed.has(index)));
+        await refresh().catch(() => undefined);
+        notify(`Đã nhập ${importedCount} dòng trước khi gặp lỗi. Các dòng đã nhập được gỡ khỏi bản xem trước để tránh nhập trùng; kiểm tra Nginx nếu lỗi là 413.`);
+      } else notify('Không thể nhập Excel kho: ' + (error as Error).message);
+    }
     finally { setBusy(false); }
   };
 
