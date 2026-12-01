@@ -2056,6 +2056,8 @@ footer {
 .warehouse-image-preview { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .warehouse-image-preview img { width: 110px; height: 80px; object-fit: cover; border: 1px solid #dfe6e1; border-radius: 6px; }
 .warehouse-import-image { width: 72px; height: 56px; object-fit: contain; border: 1px solid #dfe6e1; border-radius: 6px; background: #fff; }
+.warehouse-import-image-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; line-height: 0; }
+.warehouse-import-image-open:hover .warehouse-import-image { border-color: #a52334; }
 .warehouse-import-preview .table-scroll { max-width: 100%; overflow-x: auto; }
 .asset-table.warehouse-import-table { width: max-content; min-width: 1900px; table-layout: fixed; }
 .asset-table.warehouse-import-table th,
