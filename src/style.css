@@ -2056,6 +2056,25 @@ footer {
 .warehouse-image-preview { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .warehouse-image-preview img { width: 110px; height: 80px; object-fit: cover; border: 1px solid #dfe6e1; border-radius: 6px; }
 .warehouse-import-image { width: 72px; height: 56px; object-fit: contain; border: 1px solid #dfe6e1; border-radius: 6px; background: #fff; }
+.warehouse-import-preview .table-scroll { max-width: 100%; overflow-x: auto; }
+.asset-table.warehouse-import-table { width: max-content; min-width: 1900px; table-layout: fixed; }
+.asset-table.warehouse-import-table th,
+.asset-table.warehouse-import-table td { box-sizing: border-box; padding: 11px 12px; line-height: 1.45; vertical-align: middle; white-space: normal; overflow-wrap: anywhere; }
+.asset-table.warehouse-import-table th { letter-spacing: .25px; }
+.asset-table.warehouse-import-table th:nth-child(1), .asset-table.warehouse-import-table td:nth-child(1) { width: 220px; }
+.asset-table.warehouse-import-table th:nth-child(2), .asset-table.warehouse-import-table td:nth-child(2) { width: 170px; }
+.asset-table.warehouse-import-table th:nth-child(3), .asset-table.warehouse-import-table td:nth-child(3),
+.asset-table.warehouse-import-table th:nth-child(4), .asset-table.warehouse-import-table td:nth-child(4) { width: 130px; }
+.asset-table.warehouse-import-table th:nth-child(5), .asset-table.warehouse-import-table td:nth-child(5) { width: 160px; }
+.asset-table.warehouse-import-table th:nth-child(6), .asset-table.warehouse-import-table td:nth-child(6) { width: 130px; }
+.asset-table.warehouse-import-table th:nth-child(7), .asset-table.warehouse-import-table td:nth-child(7),
+.asset-table.warehouse-import-table th:nth-child(8), .asset-table.warehouse-import-table td:nth-child(8),
+.asset-table.warehouse-import-table th:nth-child(9), .asset-table.warehouse-import-table td:nth-child(9) { width: 180px; }
+.asset-table.warehouse-import-table th:nth-child(10), .asset-table.warehouse-import-table td:nth-child(10) { width: 100px; }
+.asset-table.warehouse-import-table th:nth-child(11), .asset-table.warehouse-import-table td:nth-child(11) { width: 90px; }
+.asset-table.warehouse-import-table th:nth-child(12), .asset-table.warehouse-import-table td:nth-child(12) { width: 150px; }
+.asset-table.warehouse-import-table th:nth-child(13), .asset-table.warehouse-import-table td:nth-child(13) { width: 120px; }
+.asset-table.warehouse-import-table th:nth-child(14), .asset-table.warehouse-import-table td:nth-child(14) { width: 100px; }
 .warehouse-history-stat { width: 100%; text-align: left; font: inherit; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
 .warehouse-history-stat:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(80, 22, 30, .09); }
 .stat-clickable { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
